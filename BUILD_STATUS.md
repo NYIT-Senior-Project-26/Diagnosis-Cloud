@@ -11,7 +11,8 @@ Snapshot of what works in the current build, what is blocked on configuration, a
 | Backend server | ✅ Runs; `pytest` passes (2/2) |
 | Medication lookup (RxNav, openFDA) | ✅ Working, no keys needed |
 | Symptom prediction (Claude) | ⚠️ Needs `ANTHROPIC_API_KEY` |
-| Nearby providers (Google Places) | ⚠️ Needs `GOOGLE_PLACES_API_KEY` |
+| Provider search by ZIP (NPI Registry) | ✅ Working, no key needed |
+| Nearby places (Google Places) | ⚠️ Needs `GOOGLE_PLACES_API_KEY` |
 | Telehealth video tokens (Twilio) | ⚠️ Needs Twilio credentials |
 | Appointment availability (Zocdoc) | ❌ Not built (partner-only API) |
 | Medication prices (GoodRx) | ❌ Not built (partner-only API) |
@@ -35,7 +36,7 @@ The code for these is in place. Copy `.env.example` to `.env` at the repo root a
 | Endpoint | Current result | Needs |
 |---|---|---|
 | `POST /api/v1/predict` | 500 Internal Server Error | `ANTHROPIC_API_KEY` |
-| `GET /api/v1/providers/nearby` | 500 Internal Server Error (Google returns 403) | `GOOGLE_PLACES_API_KEY` |
+| `GET /api/v1/providers/nearby` | 503 "GOOGLE_PLACES_API_KEY is not set" | `GOOGLE_PLACES_API_KEY` |
 | `POST /api/v1/telehealth/token` | 503 "Twilio credentials not configured" | `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` |
 
 ## Not built yet

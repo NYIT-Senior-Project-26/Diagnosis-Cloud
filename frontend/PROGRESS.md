@@ -15,7 +15,7 @@ Status of the Expo app: what is built, what is still a placeholder, and what com
 | Onboarding & profile setup (1.1–1.7) | ✅ Built; no login, profile kept in memory only (see [Privacy](#privacy-no-login-nothing-saved)) |
 | Home & symptom intake (2.1–2.8) | ✅ Built from the Figma frames; full intake sent to `/predict` |
 | Symptom prediction (ML model + Claude) | ✅ Connected; a real `/predict` request returns a result (see [Symptom prediction](#symptom-prediction)) |
-| Results & care (3.x) | ⚠️ Result, Emergency and Condition detail built; Providers and Pharmacy are scaffolds (see [Ported screens](#ported-screens)) |
+| Results & care (3.x) | ⚠️ Result, Emergency, Condition detail and Find care built; Pharmacy is a scaffold (see [Ported screens](#ported-screens)) |
 | Chat & follow-up (4.x) | ⚠️ Export and Feedback built; Medication chat and Profile are scaffolds; History, Tracker and Diagnosis chat are placeholders |
 | Tested on a device | ❔ Type check passes; phone setup worked out (see [Running on a phone](#running-on-a-phone)), full walkthrough in Expo Go not yet confirmed |
 
@@ -92,7 +92,7 @@ frontend/
     │   ├── urgency.ts        What each urgency level shows
     │   ├── pdf.ts            The export PDF
     │   ├── components.tsx    UI pieces shared by the results screens
-    │   └── PlacesList.tsx    Nearby places (starting point for Providers and Pharmacy)
+    │   └── PlacesList.tsx    Nearby places from Google (starting point for Pharmacy)
     ├── screens/          4 unported React Navigation screens, not used (see its README)
     └── theme/index.ts    Colors, fonts and the shared card style
 ```
@@ -150,7 +150,7 @@ All in [src/components/](src/components/). To see them together, open **Profile 
 | 2.8 | Loading / Analysis | `/intake/analyzing` | ✅ Built; calls `/predict` |
 | 3.1a–c | Triage Result (3 versions) | `/results` | ✅ Built from 3.1a/3.1b: next step, "See a doctor if you notice" (self-care), expandable condition cards with matching symptoms and "Why this match". Likelihood levels instead of match % |
 | 3.2 | Emergency Escalation | `/results/emergency` | ✅ Ported; Call 911, poison control |
-| 3.3 | Provider Recommendations | `/results/providers` | Scaffold (needs Zocdoc access for booking) |
+| 3.3 | Provider Recommendations | `/results/providers` | ✅ Built: the person enters a ZIP code and the NPI Registry (free, no key) lists clinicians for the recommended specialty. No ratings, insurance, time slots or online booking; people call to book |
 | 3.5 | Pharmacy & OTC | `/results/pharmacy` | Scaffold (needs a medication-interaction source; GoodRx for prices) |
 | 3.6a–b | Condition Detail | `/results/condition/[name]` | ✅ Built: two tabs filled from MedlinePlus (see [Condition details](#condition-details)). No OTC section |
 | 4.1 | Medication Chatbot | `/chat/medication` | Scaffold (needs a backend chat endpoint) |
@@ -178,7 +178,7 @@ The team built screens in `src/screens/` for React Navigation, which the app doe
 - **Duplicates removed:** the onboarding, profile setup, home and intake versions (15 screens), `App.tsx`, and the copies in `src/` were deleted; the existing `app/` screens were kept because they're connected to state and `/predict`.
 - **Ported into `app/`:** results (merging DiagnosisResults and Triage), emergency, condition detail and post-diagnosis. Each uses Expo Router, the theme and shared components, and the real check result instead of sample data. Fixed common-cold text (condition detail) and follow-up reminders (post-diagnosis) were left out.
 - **Export (4.5) rebuilt from Figma:** a one-page PDF of the triage result ([src/results/pdf.ts](src/results/pdf.ts)) with a preview, shared through the phone's share sheet or printed. Uses `expo-print`, `expo-sharing` and `expo-file-system`.
-- **Scaffolds for a teammate to build:** Providers (3.3), Pharmacy (3.5), Medication chat (4.1) and Profile (4.8). The team's versions relied on sample content that could mislead in a health app: made-up doctors, a fixed list of drugs and doses, hard-coded answers about drug interactions, a sample user and storage claims. Each scaffold lists its Figma sections and what each needs. Starting point for Providers and Pharmacy: [src/results/PlacesList.tsx](src/results/PlacesList.tsx) lists real nearby places from `/providers/nearby` with the phone's location.
+- **Scaffolds for a teammate to build:** Pharmacy (3.5), Medication chat (4.1) and Profile (4.8). The team's versions relied on sample content that could mislead in a health app: made-up doctors, a fixed list of drugs and doses, hard-coded answers about drug interactions, a sample user and storage claims. Each scaffold lists its Figma sections and what each needs. Starting point for Pharmacy: [src/results/PlacesList.tsx](src/results/PlacesList.tsx) lists real nearby places from `/providers/nearby` with the phone's location.
 - **Not ported yet:** Session history, Session summary, Chronic tracker and Doctor-facing PDF need saved data. They stay in `src/screens/` (excluded from the type check); see [its README](src/screens/README.md).
 
 ## Privacy: no login, nothing saved
@@ -188,7 +188,7 @@ Because of HIPAA, the team decided not to store user health information in a dat
 - **What's kept:** the profile ([src/profile/state.tsx](src/profile/state.tsx)) and the intake answers and result ([src/intake/state.tsx](src/intake/state.tsx)) live in memory only. Intake answers are cleared when a new check starts; everything is gone when the app closes.
 - **What leaves the phone:** during a check, the answers go to the backend, which ranks them with the ML model on the server and sends them to Claude to produce the result. From the profile, age, sex, allergies, medications, conditions, blood pressure and smoking status are included; **insurance is never sent**. The backend doesn't log or save any of it. Keep it that way: the unused `SymptomCheck` table and Supabase schema shouldn't be wired up.
 - **Export:** the PDF is written to the app's cache only while sharing, then deleted. It includes the result, possible conditions, age, sex, symptoms and intake answers, but not insurance. Once shared, it's kept by whatever app the person sends it to.
-- **Location (when Providers and Pharmacy are built):** `PlacesList` asks for the phone's location, then sends it with the search (e.g. the suggested specialty) to the backend, which passes it to Google Places.
+- **Location (Pharmacy, once built):** `PlacesList` asks for the phone's location, then sends it with the search (e.g. the suggested specialty) to the backend, which passes it to Google Places.
 - **Onboarding every launch:** nothing is remembered, so Welcome, Privacy & consent and profile setup show on every launch.
 - **Consent screen wording:** the Figma frame says "Encrypted end-to-end … at rest", "HIPAA compliant" and "Export or delete your history anytime in Settings". None of these is true for this app (nothing is stored, and HIPAA compliance would require a signed agreement, a BAA, with the AI provider). The three points were rewritten to describe what the app actually does. The text is in `POINTS` in [app/(onboarding)/consent.tsx](app/(onboarding)/consent.tsx); the Figma frame should be updated to match.
 - **Other wording changed:** the analyzing screen (2.8) mentions "your health profile" and "Checking allergies & medications" only when the profile has allergies, medications or conditions; otherwise the step reads "Checking for warning signs". The 1.6 note about unlocking the Chronic Condition Tracker was left out, since the tracker would need saved data.
@@ -244,7 +244,7 @@ Tests are in [backend/tests/test_predict_ml.py](../backend/tests/test_predict_ml
 2. **Get the symptom mappings and follow-up questions reviewed** (see Open questions).
 3. **Update the Figma file** to match the no-login decision: the consent claims and the 1.6 tracker note listed under Privacy, and "of 6" on the profile progress bar (the app shows "of 5" because 1.8 Language is hidden).
 4. **Match the remaining ported screens to Figma** (Emergency 3.2, Feedback 4.6). 3.1, 3.6 and 4.4 are built from their frames.
-5. **Build the scaffolds** (Providers, Pharmacy, Medication chat, Profile); each lists what it needs.
+5. **Build the scaffolds** (Pharmacy, Medication chat, Profile); each lists what it needs.
 6. **Add a chat endpoint** to the backend for the medication chat (4.1) and the diagnosis chat (4.2).
 7. **Decide History and the tracker** (4.3, 4.7) now that nothing is saved, then port or drop the screens left in `src/screens/`.
-8. **Set `GOOGLE_PLACES_API_KEY`** in the root `.env` before building Providers and Pharmacy.
+8. **Set `GOOGLE_PLACES_API_KEY`** in the root `.env` before building Pharmacy (3.5). Without it `/providers/nearby` returns 503. Find care (3.3) doesn't need it: it uses the NPI Registry.
