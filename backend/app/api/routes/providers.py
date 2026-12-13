@@ -1,13 +1,29 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
-from app.services.external import google_places, zocdoc
+from app.schemas.provider import ProviderSearch
+from app.services.external import google_places, npi_registry, zocdoc
 
 router = APIRouter(prefix="/providers", tags=["providers"])
 
 
+@router.get("/search", response_model=ProviderSearch)
+async def search(
+    specialty: str = Query(min_length=1, max_length=100, examples=["Primary care"]),
+    zip: str = Query(pattern=r"^\d{5}$", examples=["10016"]),
+):
+    """Clinicians for a specialty in a ZIP code, from the NPI Registry (3.3 Find care)."""
+    try:
+        return await npi_registry.search(specialty, zip)
+    except npi_registry.RegistryError as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e
+
+
 @router.get("/nearby")
 async def nearby(specialty: str, lat: float, lng: float):
-    return await google_places.search_providers(specialty, lat, lng)
+    try:
+        return await google_places.search_providers(specialty, lat, lng)
+    except google_places.PlacesNotConfigured as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
 
 
 @router.get("/availability")
