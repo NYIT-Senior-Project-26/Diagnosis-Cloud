@@ -73,7 +73,7 @@ export default function RootLayout() {
           {/* 3 · Results & Care */}
           <Stack.Screen name="results/index" options={{ title: 'Your results', headerBackVisible: false }} />
           <Stack.Screen name="results/emergency" options={{ title: 'Get help now' }} />
-          <Stack.Screen name="results/providers" options={{ title: 'Providers near you' }} />
+          <Stack.Screen name="results/providers" options={{ title: 'Find care' }} />
           <Stack.Screen name="results/pharmacy" options={{ title: 'Pharmacy & OTC' }} />
           <Stack.Screen name="results/condition/[name]" options={{ title: 'Condition details' }} />
 
