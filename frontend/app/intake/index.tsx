@@ -2,18 +2,18 @@ import { Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Chip } from '@/components/Chip';
 import { Icon, IconName } from '@/components/Icon';
 import { IntakeFooter, IntakeLayout, SectionLabel, Subtitle, Title, useIntakeNext } from '@/intake/components';
-import { afterStageOne, COMMON_SYMPTOMS } from '@/intake/content';
+import { afterStageOne } from '@/intake/content';
 import { useIntake } from '@/intake/state';
 import { card, colors, fonts } from '@/theme';
 
 const MAX_LENGTH = 500;
 
-// 2.2 Intake · Stage 1 Chief complaint
+// 2.2 Intake · Stage 1 Chief complaint. The Figma frame's "Common symptoms" chips are left out;
+// symptoms are picked per area on the body map.
 export default function ChiefComplaint() {
-  const { answers, update, toggleSymptom } = useIntake();
+  const { answers, update } = useIntake();
   const { next } = useIntakeNext();
   const [focused, setFocused] = useState(false);
   const canContinue = answers.complaint.trim().length > 0 || answers.symptoms.length > 0;
@@ -69,13 +69,6 @@ export default function ChiefComplaint() {
           description="Answer questions conversationally"
           href="/chat/diagnosis"
         />
-      </View>
-
-      <SectionLabel>Common symptoms</SectionLabel>
-      <View style={styles.chips}>
-        {COMMON_SYMPTOMS.map((s) => (
-          <Chip key={s} label={s} selected={answers.symptoms.includes(s)} onPress={() => toggleSymptom(s)} />
-        ))}
       </View>
     </IntakeLayout>
   );
@@ -133,5 +126,4 @@ const styles = StyleSheet.create({
   altText: { flex: 1, gap: 2 },
   altTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textPrimary },
   altDescription: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 13 * 1.4, color: colors.textSecondary },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

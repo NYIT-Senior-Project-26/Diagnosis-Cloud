@@ -37,8 +37,9 @@ export default function Summary() {
   if (answers.complaint.trim()) {
     rows.push({ label: 'Chief complaint', value: answers.complaint.trim(), edit: edit('/intake') });
   }
+  // Symptom chips are on the body map.
   if (answers.symptoms.length > 0) {
-    rows.push({ label: 'Symptoms', value: answers.symptoms.join(', '), edit: edit('/intake') });
+    rows.push({ label: 'Symptoms', value: answers.symptoms.join(', '), edit: edit('/intake/body-map') });
   }
   const areas = getBodyAreas(answers.bodyAreas);
   if (areas.length > 0) {

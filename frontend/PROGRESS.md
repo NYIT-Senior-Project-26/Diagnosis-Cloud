@@ -141,7 +141,7 @@ All in [src/components/](src/components/). To see them together, open **Profile 
 | 1.6 | Profile · Ongoing conditions | `/setup/conditions` | ✅ Built (tracker note left out) |
 | 1.7 | Profile · Insurance | `/setup/insurance` | ✅ Built (no member ID; Scan shows "not available yet") |
 | 2.1 | Home Dashboard | `/home` | ✅ Built |
-| 2.2 | Intake · Chief complaint | `/intake` | ✅ Built (Speak button shows "not available yet") |
+| 2.2 | Intake · Chief complaint | `/intake` | ✅ Built (Speak button shows "not available yet"; the Figma "Common symptoms" chips were removed on purpose, since symptoms are picked on the body map) |
 | 2.3 | Intake · Body map | `/intake/body-map` | ✅ Built |
 | 2.4 | Intake · Follow-up question | `/intake/follow-up?q=<n>` | ✅ Built (local question set, 8 per body area) |
 | 2.5 | Intake · Severity & duration | `/intake/severity` | ✅ Built |
@@ -209,10 +209,10 @@ Because of HIPAA, the team decided not to store user health information in a dat
 
 ## Intake flow
 
-Home → **2.2** chief complaint (text and/or symptom chips; "Pick a body area" opens **2.3**) → **2.4** one screen per follow-up question → **2.5** severity, duration, trend → **2.6** high-risk groups → **2.7** review → **2.8** analyzing → results.
+Home → **2.2** chief complaint (typed text; "Pick a body area" opens **2.3**; "Chat with the AI assistant" opens **4.2**, which goes straight to analysis) → **2.4** one screen per follow-up question → **2.5** severity, duration, trend → **2.6** high-risk groups → **2.7** review → **2.8** analyzing → results.
 
 **Follow-up questions** are split between two places:
-1. **Bottom of the body map (2.3):** several areas can be selected; tapping one again (or its pill) removes it, along with its answers and the symptoms picked for it there. Symptoms picked on 2.2, or also offered by another selected area, stay. The general questions are asked once: fever, "Right now, do you have any of these?" (chest pain, shortness of breath, fainting) and "Did this start after an injury?". Then each selected area lists its symptom chips and its questions (up to 8) from [src/intake/bodyAreaQuestions.ts](src/intake/bodyAreaQuestions.ts) (where exactly, what it feels like, how it started, related symptoms and warning signs). Continue stays disabled until they're all answered. This inline layout isn't in the Figma file.
+1. **Bottom of the body map (2.3):** several areas can be selected; tapping one again (or its pill) removes it, along with its answers and the symptoms picked for it there. Symptoms also offered by another selected area stay. The general questions are asked once: fever, "Right now, do you have any of these?" (chest pain, shortness of breath, fainting) and "Did this start after an injury?". Then each selected area lists its symptom chips and its questions (up to 8) from [src/intake/bodyAreaQuestions.ts](src/intake/bodyAreaQuestions.ts) (where exactly, what it feels like, how it started, related symptoms and warning signs). Continue stays disabled until they're all answered. This inline layout isn't in the Figma file.
 2. **Follow-up screens (2.4), one question each:** questions for the selected symptom chips, skipping any the body-area set already covers (`covers`). If the body map was skipped, the general questions are asked here instead. If there's nothing left to ask, the flow goes straight to severity (2.5).
 
 A question can:
