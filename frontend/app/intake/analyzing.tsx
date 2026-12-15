@@ -17,7 +17,7 @@ const STEP_INTERVAL_MS = 2500;
 // 2.8 Loading / Analysis
 export default function Analyzing() {
   const insets = useSafeAreaInsets();
-  const { answers, setResult } = useIntake();
+  const { answers, setResult, setOtcResult } = useIntake();
   const { profile } = useProfile();
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(1);
@@ -35,15 +35,20 @@ export default function Analyzing() {
     setError(null);
     setActive(1);
     try {
-      const result = await api.predict(buildPredictInput(answers, profile));
-      setResult(result);
+      
+const result = await api.combinedPredict(
+  buildPredictInput(answers, profile)
+);
+
+setResult(result.prediction);
+setOtcResult(result.otc);
+
       setActive(steps.length);
       setTimeout(() => router.replace('/results'), 400);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [answers, profile, setResult, steps.length]);
-
+}, [answers, profile, setResult, setOtcResult, steps.length]);
   useEffect(() => {
     analyze();
     // Run once on arrival; "Try again" calls analyze() directly.

@@ -1,6 +1,6 @@
-from routers.ddinter import router as ddinter_router
-from routers.complete_safety import router as complete_safety_router
-from routers.otc_symptom_safety import router as symptom_safety_router
+from otc_module.routers.ddinter import router as ddinter_router
+from otc_module.routers.complete_safety import router as complete_safety_router
+from otc_module.routers.otc_symptom_safety import router as symptom_safety_router
 import os
 from fastapi import FastAPI, HTTPException
 from dotenv import load_dotenv
@@ -10,11 +10,22 @@ app = FastAPI(title="OTC Medication API")
 app.include_router(ddinter_router)
 app.include_router(complete_safety_router)
 app.include_router(symptom_safety_router)
-supabase_url = os.getenv("SUPABASE_URL")
-supabase_key = os.getenv("SUPABASE_SECRET_KEY")
-if not supabase_url or not supabase_key:
-    raise RuntimeError("Supabase credentials are missing")
-supabase = create_client(supabase_url, supabase_key)
+
+from app.core.config import get_settings
+
+settings = get_settings()
+
+supabase_url = settings.supabase_url
+supabase_key = settings.supabase_service_role_key
+
+# Don't prevent the entire application from starting if
+# OTC Supabase credentials haven't been configured.
+supabase = (
+    create_client(supabase_url, supabase_key)
+    if supabase_url and supabase_key
+    else None
+)
+
 @app.get("/")
 def home():
     return {"message": "OTC Medication API is running"}

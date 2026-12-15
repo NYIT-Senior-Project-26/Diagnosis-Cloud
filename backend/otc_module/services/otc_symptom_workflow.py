@@ -1,7 +1,7 @@
-
-from services.symptom_engine import recognize_symptoms
-from services.fda_product_discovery import discover_fda_products
-from services.otc_catalog_verifier import verify_otc_catalog
+from otc_module.services.symptom_engine import recognize_symptoms
+from otc_module.services.fda_product_discovery import discover_fda_products
+from otc_module.services.otc_catalog_verifier import verify_otc_catalog
+from otc_module.services.otc_candidate_diversity import select_diverse_candidates
 
 
 def find_otc_candidates(symptoms: list[str]):
@@ -14,7 +14,7 @@ def find_otc_candidates(symptoms: list[str]):
 
     # Keep the research lookup deliberately limited.
     for symptom in categories[:5]:
-        discovery = discover_fda_products(symptom, limit=5)
+        discovery = discover_fda_products(symptom, limit=10)
 
         results.append({
             "symptom": symptom,
@@ -77,6 +77,16 @@ def find_otc_candidates(symptoms: list[str]):
                 catalog["catalog_status"] == "lookup_completed"
                 and candidate["product_ndc"] in verified_ndcs
             )
+
+    # Prefer candidates with different active ingredients.
+    # Only verified products are eligible for this selection.
+    for result in results:
+        result["candidates"] = select_diverse_candidates(
+            result["candidates"],
+            catalog_products,
+            limit=10,
+        )
+
 
     return {
         "input_symptoms": symptoms,

@@ -90,6 +90,47 @@ export interface PredictionResult {
   red_flags: RedFlagMatch[];
 }
 
+/** OTC research results returned by the combined prediction API. */
+
+export interface OTCDiscoveryResult {
+  symptom: string;
+  discovery_status: string;
+  candidates: unknown[];
+}
+
+export interface OTCSafetyResults {
+  products_requested: unknown[];
+  allergies_provided: number;
+  current_medications_provided: number;
+  allergy_and_label_screening: Record<string, unknown>;
+  ddinter_screening: Record<string, unknown>;
+  screening_status: string;
+  interaction_clearance: boolean;
+  requires_professional_review: boolean;
+  message: string;
+}
+
+export interface OTCResult {
+  discovery_status?: string;
+  catalog_status?: string;
+  discovery_results?: OTCDiscoveryResult[];
+  safety_results?: OTCSafetyResults;
+  approved_recommendations?: unknown[];
+  clinical_clearance: boolean;
+  requires_professional_review: boolean;
+  message?: string;
+  status?: string;
+  urgency?: Urgency;
+}
+
+/** Response from POST /combined/predict. */
+export interface CombinedPredictionResult {
+  prediction: PredictionResult;
+  otc: OTCResult;
+}
+
+
+
 /** A clinician or clinic from the NPI Registry (backend /providers/search). */
 export interface Provider {
   npi: string;
@@ -209,6 +250,13 @@ export const api = {
     request<Place[]>(
       `/providers/nearby?specialty=${encodeURIComponent(specialty)}&lat=${lat}&lng=${lng}`,
     ),
+
+  combinedPredict: (input: SymptomInput) =>
+    request<CombinedPredictionResult>('/combined/predict', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+
 
   symptomChat: (messages: ChatMessage[]) =>
     request<SymptomChatResponse>('/chat/symptoms', { method: 'POST', body: JSON.stringify({ messages }) }),

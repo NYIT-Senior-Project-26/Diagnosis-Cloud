@@ -1,36 +1,346 @@
-import { ScreenPlaceholder } from '@/components/ScreenPlaceholder';
 
-// 3.5 Pharmacy & OTC: scaffold until a teammate builds it.
-// Starting point: src/results/PlacesList.tsx (query "Pharmacy") for nearby pharmacies.
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useIntake } from '@/intake/state';
+import { colors, fonts } from '@/theme';
+
+type Candidate = {
+  product_ndc?: string;
+  brand_name?: string | null;
+  matched_symptoms?: string[];
+  catalog_verified?: boolean;
+  safety_screened?: boolean;
+  approved_recommendation?: boolean;
+};
+
 export default function Pharmacy() {
+  const { otcResult, result } = useIntake();
+
+  if (!result || !otcResult) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Pharmacy & OTC</Text>
+        <Text style={styles.body}>
+          No medication screening results are available.
+          Complete a symptom check first.
+        </Text>
+      </View>
+    );
+  }
+
+  const blocked =
+    result.urgency !== 'self_care' ||
+    otcResult.status === 'skipped_due_to_urgency';
+
+  const groups = otcResult.discovery_results ?? [];
+  const safety = otcResult.safety_results;
+
+  const allergyScreening = safety?.allergy_and_label_screening as
+    | {
+        allergy_and_ingredient_warnings?: Array<{
+          type?: string;
+          product_ndc?: string;
+          ingredient?: string;
+          product_ndcs?: string[];
+        }>;
+      }
+    | undefined;
+
+  const allergyWarnings =
+    allergyScreening?.allergy_and_ingredient_warnings ?? [];
+
+  const ddinter = safety?.ddinter_screening as
+    | {
+        status?: string;
+        result?: {
+          database_matches?: Array<{
+            product_ndc?: string;
+            otc_ingredient?: string;
+            prescription_medication?: string;
+          }>;
+          unresolved_medications?: unknown[];
+        } | null;
+        error?: string | null;
+      }
+    | undefined;
+
+  const interactions = ddinter?.result?.database_matches ?? [];
+  const unresolved = ddinter?.result?.unresolved_medications ?? [];
+
+
   return (
-    <ScreenPlaceholder
-      frame="3.5 Pharmacy & OTC (Mild)"
-      figmaNode="91:957"
-      title="Pharmacy & OTC"
-      sections={[
-        {
-          title: 'Interaction warning',
-          shows: 'Yellow banner, e.g. “Ibuprofen may interact with Lisinopril, which you take.”',
-          todo: 'Check each suggestion against the profile’s medications and allergies (useProfile). Needs a reliable interaction source, not hard-coded rules.',
-        },
-        {
-          title: 'Map',
-          shows: 'Map with pins for the nearby pharmacies.',
-          todo: 'Needs a map library (e.g. react-native-maps).',
-        },
-        {
-          title: 'Nearby pharmacies',
-          shows: 'Name, distance, address, hours and an Open now / Closes soon badge; “Map view” link.',
-          todo: 'GET /providers/nearby with “pharmacy” (needs GOOGLE_PLACES_API_KEY). Opening hours need an extra Places field.',
-        },
-        {
-          title: 'Recommended OTC',
-          shows: 'Medicine name and strength, what it’s for, prices at each pharmacy, “MedlinePlus info” link.',
-          todo:
-            'Suggestions must depend on the person’s symptoms, allergies and medications; the team’s fixed drug and dose list was removed. Prices: GET /medications/prices (GoodRx, partner-only; returns 501 for now).',
-        },
-      ]}
-    />
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>Pharmacy & OTC</Text>
+
+      <Text style={styles.subtitle}>
+        Medication information based on preliminary FDA label matches.
+      </Text>
+
+      <View style={styles.warning}>
+        <Text style={styles.warningTitle}>
+          Medication safety not established
+        </Text>
+
+        <Text style={styles.body}>
+          These results are for research and information only.
+          They are not personalized treatment recommendations.
+          Consult a qualified healthcare professional before
+          choosing a medication.
+        </Text>
+      </View>
+
+      {blocked ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>
+            Medical assessment needed
+          </Text>
+          <Text style={styles.body}>
+            OTC medication discovery was not performed because
+            your assessment indicates that medical attention
+            may be needed. Follow the guidance on your results
+            screen.
+          </Text>
+        </View>
+      ) : (
+        <>
+          <Text style={styles.sectionTitle}>
+            Preliminary medication matches
+          </Text>
+
+          {groups.length === 0 && (
+            <Text style={styles.body}>
+              No medication candidates were returned.
+            </Text>
+          )}
+
+          {groups.map((group, groupIndex) => (
+            <View key={groupIndex} style={styles.card}>
+              <Text style={styles.symptom}>
+                Symptom: {group.symptom}
+              </Text>
+
+              {(group.candidates ?? []).length === 0 ? (
+                <Text style={styles.body}>
+                  No candidates found for this symptom.
+                </Text>
+              ) : (
+                (group.candidates ?? []).map((item, index) => {
+                  const candidate = item as Candidate;
+
+                  return (
+                    <View key={index} style={styles.medicine}>
+                      <Text style={styles.medicineName}>
+                        {candidate.brand_name || 'Unnamed OTC product'}
+                      </Text>
+
+{allergyWarnings.some(
+ (warning) =>
+    warning.type === 'reported_allergy_match' &&
+    warning.product_ndc === candidate.product_ndc
+) && (
+  <View style={styles.warning}>
+    <Text style={styles.warningTitle}>
+      Reported allergy match — do not select this product
+    </Text>
+    <Text style={styles.body}>
+      An ingredient in this product matches a reported allergy.
+      This requires review by a qualified healthcare professional.
+    </Text>
+  </View>
+)}
+
+
+                      <Text style={styles.body}>
+                        Product NDC: {candidate.product_ndc || 'Unknown'}
+                      </Text>
+
+                      <Text style={styles.body}>
+                        Matched symptoms: {
+                          candidate.matched_symptoms?.join(', ') || 'Not specified'
+                        }
+                      </Text>
+
+                      <Text style={styles.status}>
+                        Preliminary label match — not cleared for use
+                      </Text>
+                    </View>
+                  );
+                })
+              )}
+            </View>
+          ))}
+
+{allergyWarnings.length > 0 && (
+  <View style={styles.warning}>
+    <Text style={styles.warningTitle}>
+      Allergy and ingredient warnings
+    </Text>
+
+    {allergyWarnings.map((warning, index) => (
+      <Text key={index} style={styles.body}>
+        {warning.type === 'reported_allergy_match'
+          ? 'Reported allergy match'
+          : warning.type === 'duplicate_active_ingredient'
+            ? 'Shared ingredient across alternative products'
+            : 'Ingredient warning'}
+        {warning.ingredient ? `: ${warning.ingredient}` : ''}
+        {warning.product_ndc ? ` (Product ${warning.product_ndc})` : ''}
+        {warning.product_ndcs?.length
+          ? ` (Products ${warning.product_ndcs.join(', ')})`
+          : ''}
+      </Text>
+    ))}
+  </View>
+)}
+
+{interactions.length > 0 && (
+  <View style={styles.warning}>
+    <Text style={styles.warningTitle}>
+      Possible drug interactions
+    </Text>
+
+    {interactions.map((match, index) => (
+      <Text key={index} style={styles.body}>
+        {match.otc_ingredient || 'OTC ingredient'}
+        {' + '}
+        {match.prescription_medication || 'Reported medication'}
+        {match.product_ndc ? ` (Product ${match.product_ndc})` : ''}
+        {' — interaction record found; requires review.'}
+      </Text>
+    ))}
+  </View>
+)}
+
+{unresolved.length > 0 && (
+  <View style={styles.warning}>
+    <Text style={styles.warningTitle}>
+      Some medications could not be verified
+    </Text>
+    <Text style={styles.body}>
+      {unresolved.length} medication entries could not be reliably
+      identified. Interaction screening is incomplete.
+    </Text>
+  </View>
+)}
+
+{ddinter?.error && (
+  <View style={styles.warning}>
+    <Text style={styles.warningTitle}>
+      Interaction screening unavailable
+    </Text>
+    <Text style={styles.body}>{ddinter.error}</Text>
+  </View>
+)}
+
+
+          <Text style={styles.sectionTitle}>
+            Medication safety screening
+          </Text>
+
+          <View style={styles.card}>
+            <Text style={styles.body}>
+              Screening status: {safety?.screening_status || 'Unavailable'}
+            </Text>
+
+            <Text style={styles.body}>
+              Current medications checked: {
+                safety?.current_medications_provided ?? 0
+              }
+            </Text>
+
+            <Text style={styles.body}>
+              Allergies provided: {safety?.allergies_provided ?? 0}
+            </Text>
+
+            <Text style={styles.status}>
+              Interaction clearance has not been established.
+            </Text>
+
+            {safety?.message && (
+              <Text style={styles.body}>{safety.message}</Text>
+            )}
+          </View>
+        </>
+      )}
+
+      <View style={styles.warning}>
+        <Text style={styles.warningTitle}>
+          Professional review required
+        </Text>
+        <Text style={styles.body}>
+          {otcResult.message ||
+            'Medication discovery and screening do not establish clinical safety.'}
+        </Text>
+      </View>
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 24,
+    paddingBottom: 48,
+    gap: 16,
+    backgroundColor: colors.bgCanvas,
+    flexGrow: 1,
+  },
+  title: {
+    fontFamily: fonts.bold,
+    fontSize: 24,
+    color: colors.textPrimary,
+  },
+  subtitle: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  sectionTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 18,
+    color: colors.textPrimary,
+  },
+  card: {
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: colors.bgCanvas,
+    borderWidth: 1,
+    borderColor: '#D9DDE3',
+    gap: 10,
+  },
+  warning: {
+    backgroundColor: colors.triageYellowBg,
+    borderRadius: 12,
+    padding: 16,
+    gap: 8,
+  },
+  warningTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  body: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.textSecondary,
+  },
+  symptom: {
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  medicine: {
+    paddingVertical: 12,
+    gap: 6,
+  },
+  medicineName: {
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  status: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+});
