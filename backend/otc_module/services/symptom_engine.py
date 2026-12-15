@@ -47,6 +47,7 @@ SYMPTOM_PATTERNS = {
     "muscle pain": [
         r"\bmuscle (?:pain|ache|aches|soreness)\b",
         r"\bmy muscles hurt\b",
+        r"\bbody (?:pain|ache|aches|soreness)\b",
     ],
     "back pain": [
         r"\bback pain\b",
