@@ -1,3 +1,4 @@
+from otc_module.services.otc_wound_safety import assess_wound_severity
 from otc_module.services.symptom_red_flags import check_emergency_symptoms
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -49,6 +50,30 @@ def symptom_safety_workflow(data: SymptomSafetyRequest):
                 "requires_professional_review": True,
                 "message": emergency["message"],
             }
+        wound = assess_wound_severity(data.symptoms)
+
+        if wound["block_otc_discovery"]:
+            return {
+                "emergency_warning": emergency,
+                "wound_assessment": wound,
+                "symptom_recognition": {
+                    "recognized": [],
+                    "details": [],
+                },
+                "symptoms_requiring_assessment": data.symptoms,
+                "discovery_results": [],
+                "catalog_status": "skipped_wound_assessment",
+                "products_submitted_for_screening": [],
+                "products_not_screened_due_to_limit": [],
+                "safety_results": None,
+                "shared_ingredients_across_alternatives": [],
+                "products_are_alternatives": False,
+                "approved_recommendations": [],
+                "clinical_clearance": False,
+                "requires_professional_review": True,
+                "message": wound["message"],
+            }
+
         workflow = find_otc_candidates(data.symptoms)
 
         # Don't treat unsupported symptoms as treatment requests.
