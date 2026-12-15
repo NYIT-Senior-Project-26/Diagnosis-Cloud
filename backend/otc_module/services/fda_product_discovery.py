@@ -34,7 +34,7 @@ def discover_fda_products(symptom, limit=5):
                 "search": (
                     f'indications_and_usage:"{search_term}"'
                 ),
-                "limit": 30,
+                "limit": 100,
             },
             timeout=20,
         )
