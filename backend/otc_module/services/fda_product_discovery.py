@@ -25,30 +25,41 @@ def discover_fda_products(symptom, limit=5):
             "approved_recommendations": [],
         }
 
-    search_term = terms[0]
+    labels = []
+    successful_lookups = 0
+    last_error = None
 
-    try:
-        response = requests.get(
-            FDA_URL,
-            params={
-                "search": (
-                    f'indications_and_usage:"{search_term}"'
-                ),
-                "limit": 100,
-            },
-            timeout=20,
-        )
+    # Search multiple FDA indication terms instead of just one.
+    for search_term in terms[:3]:
+        try:
+            response = requests.get(
+                FDA_URL,
+                params={
+                    "search": f'indications_and_usage:"{search_term}"',
+                    "limit": 100,
+                },
+                timeout=20,
+            )
 
-        response.raise_for_status()
-        labels = response.json().get("results", [])
+            # FDA returns 404 when no records match a search.
+            if response.status_code == 404:
+                successful_lookups += 1
+                continue
 
-    except requests.RequestException as exc:
+            response.raise_for_status()
+            labels.extend(response.json().get("results", []))
+            successful_lookups += 1
+
+        except (requests.RequestException, ValueError) as exc:
+            last_error = type(exc).__name__
+
+    if successful_lookups == 0:
         return {
             "symptom": symptom,
             "status": "fda_lookup_failed",
             "candidates": [],
             "approved_recommendations": [],
-            "error": type(exc).__name__,
+            "error": last_error or "UnknownError",
         }
 
     candidates = []
