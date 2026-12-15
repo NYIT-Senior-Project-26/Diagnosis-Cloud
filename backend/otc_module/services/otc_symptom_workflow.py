@@ -1,3 +1,4 @@
+from otc_module.services.otc_body_context import find_body_site
 from otc_module.services.symptom_engine import recognize_symptoms
 from otc_module.services.fda_product_discovery import discover_fda_products
 from otc_module.services.otc_catalog_verifier import verify_otc_catalog
@@ -14,7 +15,10 @@ def find_otc_candidates(symptoms: list[str]):
 
     # Keep the research lookup deliberately limited.
     for symptom in categories[:5]:
-        discovery = discover_fda_products(symptom, limit=10)
+        body_site = find_body_site(symptom, recognition['results'])
+        discovery = discover_fda_products(
+            symptom, limit=10, body_site=body_site
+        )
 
         results.append({
             "symptom": symptom,

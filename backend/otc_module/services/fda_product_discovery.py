@@ -1,3 +1,4 @@
+from otc_module.services.otc_body_context import matches_body_site
 
 import requests
 
@@ -6,10 +7,12 @@ from otc_module.services.otc_label_matcher import (
     match_label_to_symptoms,
 )
 
+from otc_module.services.otc_relevance import is_relevant_label
+
 FDA_URL = "https://api.fda.gov/drug/label.json"
 
 
-def discover_fda_products(symptom, limit=5):
+def discover_fda_products(symptom, limit=5, body_site=None):
     """
     Discover FDA-labeled product candidates.
     This does not establish medication suitability.
@@ -80,6 +83,12 @@ def discover_fda_products(symptom, limit=5):
             "OTC" in value.upper()
             for value in product_types
         ):
+            continue
+
+        if not is_relevant_label(label, symptom):
+            continue
+
+        if not matches_body_site(label, symptom, body_site):
             continue
 
         info = label.get("openfda") or {}

@@ -64,6 +64,10 @@ SYMPTOM_PATTERNS = {
 from otc_module.services.otc_coverage import SYMPTOM_ADDITIONS
 SYMPTOM_PATTERNS.update(SYMPTOM_ADDITIONS)
 
+from otc_module.services.otc_context_rules import EXTRA_PATTERNS, refine_matches
+for category, patterns in EXTRA_PATTERNS.items():
+    SYMPTOM_PATTERNS[category].extend(patterns)
+
 
 def normalize_text(text: str) -> str:
     text = text.casefold().strip()
@@ -81,6 +85,8 @@ def recognize_symptoms(symptoms: list[str]) -> dict:
         for category, patterns in SYMPTOM_PATTERNS.items():
             if any(re.search(pattern, cleaned) for pattern in patterns):
                 matches.append(category)
+
+        matches = refine_matches(cleaned, matches)
 
         results.append({
             "input": original,
