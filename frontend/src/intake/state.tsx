@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
-import { PredictionResult } from '@/api/client';
+import type { OTCResult, PredictionResult } from '@/api/client';
 import { DurationId, FollowUpAnswer, HighRiskId, Severity, toggleBodyArea, Trend } from './content';
 
 export interface IntakeAnswers {
@@ -43,6 +43,8 @@ interface IntakeState {
   reset: () => void;
   result: PredictionResult | null;
   setResult: (result: PredictionResult | null) => void;
+    otcResult: OTCResult | null;
+  setOtcResult: (result: OTCResult | null) => void;
 }
 
 const IntakeContext = createContext<IntakeState | null>(null);
@@ -51,6 +53,7 @@ const IntakeContext = createContext<IntakeState | null>(null);
 export function IntakeProvider({ children }: { children: ReactNode }) {
   const [answers, setAnswers] = useState(EMPTY_ANSWERS);
   const [result, setResult] = useState<PredictionResult | null>(null);
+  const [otcResult, setOtcResult] = useState<OTCResult | null>(null);
 
   const update = useCallback((patch: Partial<IntakeAnswers>) => {
     setAnswers((prev) => ({ ...prev, ...patch }));
@@ -74,14 +77,27 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
 
   const toggleArea = useCallback((id: string) => setAnswers((prev) => toggleBodyArea(prev, id)), []);
 
-  const reset = useCallback(() => {
-    setAnswers(EMPTY_ANSWERS);
-    setResult(null);
-  }, []);
+  
+const reset = useCallback(() => {
+  setAnswers(EMPTY_ANSWERS);
+  setResult(null);
+  setOtcResult(null);
+}, []);
 
+  
   const value = useMemo(
-    () => ({ answers, update, toggleSymptom, toggleArea, reset, result, setResult }),
-    [answers, update, toggleSymptom, toggleArea, reset, result],
+    () => ({
+      answers,
+      update,
+      toggleSymptom,
+      toggleArea,
+      reset,
+      result,
+      setResult,
+      otcResult,
+      setOtcResult,
+    }),
+    [answers, update, toggleSymptom, toggleArea, reset, result, otcResult],
   );
 
   return <IntakeContext.Provider value={value}>{children}</IntakeContext.Provider>;

@@ -1,7 +1,7 @@
 
-from services.symptom_engine import recognize_symptoms
-from services.fda_product_discovery import discover_fda_products
-from services.otc_catalog_verifier import verify_otc_catalog
+from otc_module.services.symptom_engine import recognize_symptoms
+from otc_module.services.fda_product_discovery import discover_fda_products
+from otc_module.services.otc_catalog_verifier import verify_otc_catalog
 
 
 def find_otc_candidates(symptoms: list[str]):

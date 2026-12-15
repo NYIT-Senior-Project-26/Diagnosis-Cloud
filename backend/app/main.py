@@ -2,7 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import chat, conditions, medications, predict, providers, telehealth, triage
 from app.core.config import get_settings
-
+from otc_module.routers.otc_symptom_safety import router as otc_router
+from app.api.routes.combined_prediction import router as combined_router
 settings = get_settings()
 
 app = FastAPI(title="SymptomPredict API", version="0.1.0")
@@ -21,6 +22,10 @@ app.add_middleware(
 for r in (predict.router, triage.router, chat.router, conditions.router, providers.router, medications.router, telehealth.router):
     app.include_router(r, prefix="/api/v1")
 
+
+# Register the OTC workflow once.
+app.include_router(otc_router, prefix="/api/v1")
+app.include_router(combined_router, prefix="/api/v1")
 
 @app.get("/health")
 async def health():

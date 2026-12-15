@@ -5,6 +5,24 @@ from supabase import create_client
 
 load_dotenv()
 
+def get_supabase_credentials():
+    """Read credentials from the team's configuration."""
+    from app.core.config import get_settings
+
+    settings = get_settings()
+
+    url = settings.supabase_url
+    key = settings.supabase_service_role_key
+
+    if not url or not key:
+        raise RuntimeError(
+            "OTC Supabase configuration is missing. "
+            "Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+        )
+
+    return url, key
+
+
 
 def verify_otc_catalog(product_ndcs):
     """Verify product NDCs against the Supabase OTC catalog."""
@@ -23,10 +41,11 @@ def verify_otc_catalog(product_ndcs):
         }
 
     try:
+       
         supabase = create_client(
-            os.environ["SUPABASE_URL"],
-            os.environ["SUPABASE_SECRET_KEY"]
+            *get_supabase_credentials()
         )
+
 
         response = (
             supabase.table("otc_products")

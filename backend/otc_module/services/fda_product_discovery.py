@@ -1,7 +1,7 @@
 
 import requests
 
-from services.otc_label_matcher import (
+from otc_module.services.otc_label_matcher import (
     LABEL_TERMS,
     match_label_to_symptoms,
 )

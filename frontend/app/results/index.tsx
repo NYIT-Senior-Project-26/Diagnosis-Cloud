@@ -19,7 +19,7 @@ const DISCLAIMER =
 // 3.1a–c Triage Result. One screen; the badge, next step and "watch for" box follow the
 // urgency (3.1a appointment, 3.1b self-care, 3.1c emergency).
 export default function TriageResult() {
-  const { result } = useIntake();
+ const { result, otcResult } = useIntake();
   const [expanded, setExpanded] = useState(0);
   if (!result) return <NoResult />;
 
@@ -69,10 +69,27 @@ export default function TriageResult() {
         </DiagnosisCard>
       ))}
 
-      <View style={styles.actions}>
-        <Button label={urgency.nextStep.label} onPress={nextStep} />
-        <Button label="Export PDF for my doctor" variant="neutral" onPress={() => router.push('/export')} />
-      </View>
+      
+<View style={styles.actions}>
+  <Button label={urgency.nextStep.label} onPress={nextStep} />
+
+  {result.urgency === 'self_care' &&
+    otcResult &&
+    urgency.nextStep.href !== '/results/pharmacy' && (
+      <Button
+        label="View OTC Screening Information"
+        variant="neutral"
+        onPress={() => router.push('/results/pharmacy')}
+      />
+    )}
+
+  <Button
+    label="Export PDF for my doctor"
+    variant="neutral"
+    onPress={() => router.push('/export')}
+  />
+</View>
+
       <Text style={styles.disclaimer}>{DISCLAIMER}</Text>
       <Pressable
         accessibilityRole="button"

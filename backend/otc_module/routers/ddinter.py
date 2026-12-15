@@ -1,4 +1,4 @@
-from services.drug_normalizer import normalize_drug
+from otc_module.services.drug_normalizer import normalize_drug
 import os
 
 from dotenv import load_dotenv
@@ -8,9 +8,18 @@ from supabase import create_client
 
 load_dotenv()
 
-supabase = create_client(
-    os.environ["SUPABASE_URL"],
-    os.environ["SUPABASE_SECRET_KEY"]
+
+from app.core.config import get_settings
+
+settings = get_settings()
+
+supabase = (
+    create_client(
+        settings.supabase_url,
+        settings.supabase_service_role_key,
+    )
+    if settings.supabase_url and settings.supabase_service_role_key
+    else None
 )
 
 router = APIRouter(

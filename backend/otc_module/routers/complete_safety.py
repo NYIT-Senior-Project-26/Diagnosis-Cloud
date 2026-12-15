@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from routers.ddinter import (
+from otc_module.routers.ddinter import (
     DDInterCheckRequest,
     ddinter_check,
 )
@@ -33,7 +33,7 @@ class CompleteSafetyRequest(BaseModel):
 def complete_safety_check(data: CompleteSafetyRequest):
 
     # Import here to avoid circular imports with main.py
-    from main import (
+    from otc_module.main import (
         UnifiedSafetyRequest,
         unified_safety_check,
     )

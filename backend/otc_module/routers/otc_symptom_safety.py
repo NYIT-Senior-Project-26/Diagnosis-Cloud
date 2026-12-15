@@ -1,9 +1,9 @@
-from services.symptom_red_flags import check_emergency_symptoms
+from otc_module.services.symptom_red_flags import check_emergency_symptoms
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from services.otc_symptom_workflow import find_otc_candidates
-from routers.complete_safety import (
+from otc_module.services.otc_symptom_workflow import find_otc_candidates
+from otc_module.routers.complete_safety import (
     CompleteSafetyRequest,
     complete_safety_check,
 )
