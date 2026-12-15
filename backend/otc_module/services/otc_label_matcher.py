@@ -23,6 +23,10 @@ LABEL_TERMS = {
 }
 
 
+from otc_module.services.otc_coverage import LABEL_ADDITIONS
+LABEL_TERMS.update(LABEL_ADDITIONS)
+
+
 def clean_text(value):
     return re.sub(
         r"\s+", " ", str(value).casefold()

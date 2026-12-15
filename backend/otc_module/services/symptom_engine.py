@@ -61,6 +61,10 @@ SYMPTOM_PATTERNS = {
 }
 
 
+from otc_module.services.otc_coverage import SYMPTOM_ADDITIONS
+SYMPTOM_PATTERNS.update(SYMPTOM_ADDITIONS)
+
+
 def normalize_text(text: str) -> str:
     text = text.casefold().strip()
     text = re.sub(r"[^\w\s]", " ", text)
