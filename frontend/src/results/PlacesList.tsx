@@ -1,5 +1,5 @@
 // Nearby places from the backend's Google Places search (/providers/nearby), used by
-// 3.3 Providers and 3.5 Pharmacy. Asks for the phone's location only when shown.
+// 3.3 Find care and 3.5 Pharmacy. Asks for the phone's location only when shown.
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,42 +9,68 @@ import { card, colors, fonts } from '@/theme';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 
-type State =
+export interface Coords {
+  latitude: number;
+  longitude: number;
+}
+
+export type NearbyState =
   | { status: 'loading' }
   | { status: 'denied' }
   | { status: 'error' }
-  | { status: 'done'; places: Place[] };
+  | { status: 'done'; places: Place[]; here: Coords };
 
 /** Opens the phone's maps app with a search, e.g. "urgent care near me". */
 export function openMapsSearch(query: string) {
   Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`);
 }
 
-export function PlacesList({ query }: { query: string }) {
-  const [state, setState] = useState<State>({ status: 'loading' });
+/** Straight-line distance in miles. */
+export function distanceMiles(a: Coords, b: Coords) {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.latitude - a.latitude) / 2) ** 2 +
+    Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
+}
 
-  const load = useCallback(async () => {
+/** Asks for the location, then searches near it. `reload` tries again. */
+export function useNearbyPlaces(query: string) {
+  const [state, setState] = useState<NearbyState>({ status: 'loading' });
+
+  const reload = useCallback(async () => {
     setState({ status: 'loading' });
     try {
       const { granted } = await Location.requestForegroundPermissionsAsync();
       if (!granted) return setState({ status: 'denied' });
       const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const places = await api.nearbyProviders(query, coords.latitude, coords.longitude);
-      setState({ status: 'done', places });
+      setState({ status: 'done', places, here: coords });
     } catch {
-      // Usually GOOGLE_PLACES_API_KEY isn't set on the backend, or the backend can't be reached
+      // Usually GOOGLE_PLACES_API_KEY isn't set on the backend (503), or the backend can't be reached
       setState({ status: 'error' });
     }
   }, [query]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    reload();
+  }, [reload]);
 
-  const mapsButton = (
+  return { state, reload };
+}
+
+/** "Search in Maps" fallback, shown under every list and when the search fails. */
+export function MapsSearchButton({ query }: { query: string }) {
+  return (
     <Button label={`Search “${query}” in Maps`} variant="neutral" icon="search" onPress={() => openMapsSearch(`${query} near me`)} />
   );
+}
 
+/**
+ * Loading, location-off, error and no-results messages. Renders nothing once there are
+ * places to show.
+ */
+export function NearbyStatus({ state, query, onRetry }: { state: NearbyState; query: string; onRetry: () => void }) {
   if (state.status === 'loading') {
     return (
       <View style={styles.message}>
@@ -53,31 +79,37 @@ export function PlacesList({ query }: { query: string }) {
       </View>
     );
   }
-  if (state.status !== 'done' || state.places.length === 0) {
-    const text = {
-      denied: 'Location is off, so we can’t search near you. You can search in your maps app instead.',
-      error: 'We couldn’t load nearby places right now. You can search in your maps app instead.',
-      done: 'No places found nearby. Try searching in your maps app.',
-    }[state.status];
-    return (
-      <View style={styles.message}>
-        <Text style={styles.messageText}>{text}</Text>
-        {mapsButton}
-        {state.status !== 'done' && (
-          <Pressable onPress={load} hitSlop={8}>
-            <Text style={styles.link}>Try again</Text>
-          </Pressable>
-        )}
-      </View>
-    );
-  }
+  if (state.status === 'done' && state.places.length > 0) return null;
+  const text = {
+    denied: 'Location is off, so we can’t search near you. You can search in your maps app instead.',
+    error: 'We couldn’t load nearby places right now. You can search in your maps app instead.',
+    done: 'No places found nearby. Try searching in your maps app.',
+  }[state.status];
+  return (
+    <View style={styles.message}>
+      <Text style={styles.messageText}>{text}</Text>
+      <MapsSearchButton query={query} />
+      {state.status !== 'done' && (
+        <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8}>
+          <Text style={styles.link}>Try again</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
 
+/** A plain list of nearby places with Call and Directions (starting point for 3.5 Pharmacy). */
+export function PlacesList({ query }: { query: string }) {
+  const { state, reload } = useNearbyPlaces(query);
+  if (state.status !== 'done' || state.places.length === 0) {
+    return <NearbyStatus state={state} query={query} onRetry={reload} />;
+  }
   return (
     <View style={styles.list}>
       {state.places.map((place) => (
         <PlaceCard key={place.id} place={place} />
       ))}
-      {mapsButton}
+      <MapsSearchButton query={query} />
     </View>
   );
 }

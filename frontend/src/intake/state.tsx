@@ -4,9 +4,9 @@ import type { OTCResult, PredictionResult } from '@/api/client';
 import { DurationId, FollowUpAnswer, HighRiskId, Severity, toggleBodyArea, Trend } from './content';
 
 export interface IntakeAnswers {
-  /** Free-text description from 2.2. */
+  /** Free-text description from 2.2, or their messages in the AI assistant chat (4.2). */
   complaint: string;
-  /** Symptoms picked from chips on 2.2 and 2.3. */
+  /** Symptoms picked from chips on the body map (2.3), or found by the AI assistant. */
   symptoms: string[];
   /** The symptoms that were picked on 2.3; removed again when their body area is. */
   bodyMapSymptoms: string[];

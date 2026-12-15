@@ -3,10 +3,6 @@
 // body-area questions are in bodyAreaQuestions.ts.
 import { BODY_AREA_QUESTIONS } from './bodyAreaQuestions';
 
-export const COMMON_SYMPTOMS = [
-  'Fever', 'Headache', 'Cough', 'Sore throat', 'Stomach pain', 'Rash', 'Fatigue', 'Dizziness',
-];
-
 // ── Body map (2.3) ────────────────────────────────────────────────────────────
 
 export type BodySide = 'front' | 'back';
@@ -97,7 +93,8 @@ interface BodyMapAnswers {
 
 /**
  * Selects an area, or removes it along with its answers and the symptoms picked for it
- * on the body map. Symptoms picked on 2.2, or also offered by another selected area, stay.
+ * on the body map. Symptoms from elsewhere (the AI assistant), or also offered by another
+ * selected area, stay.
  */
 export function toggleBodyArea<T extends BodyMapAnswers>(answers: T, id: string): T {
   if (!answers.bodyAreas.includes(id)) return { ...answers, bodyAreas: [...answers.bodyAreas, id] };
@@ -185,7 +182,7 @@ export const GENERAL: FollowUpQuestion[] = [
   },
 ];
 
-/** Asked when a matching symptom chip is selected (on 2.2 or 2.3). */
+/** Asked when a matching symptom chip is selected on the body map (2.3). */
 const SYMPTOM_FOLLOW_UPS: FollowUpQuestion[] = [
   {
     id: 'tonsil-patches',

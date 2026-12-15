@@ -131,13 +131,46 @@ export interface CombinedPredictionResult {
 
 
 
+/** A clinician or clinic from the NPI Registry (backend /providers/search). */
+export interface Provider {
+  npi: string;
+  /** "Marcella Allen", or a clinic name. */
+  name: string;
+  /** As registered, e.g. "MD", "M.D.", "FNP-BC". */
+  credential: string | null;
+  is_organization: boolean;
+  sex: 'female' | 'male' | null;
+  /** e.g. "Family Medicine", "Urgent Care". */
+  specialty: string;
+  address: string;
+  zip: string;
+  phone: string | null;
+}
+
+export interface ProviderSearch {
+  /** What was searched, e.g. "Primary care". */
+  specialty: string;
+  /** False when the recommended specialty wasn't recognized and primary care was searched. */
+  specialty_matched: boolean;
+  /** "nearby" when the ZIP had few results and nearby ZIP codes were included. */
+  area: 'zip' | 'nearby';
+  providers: Provider[];
+}
+
 /** A place from Google Places (backend /providers/nearby). Fields may be missing. */
 export interface Place {
   id: string;
   displayName?: { text: string };
   formattedAddress?: string;
+  location?: { latitude: number; longitude: number };
   rating?: number;
+  userRatingCount?: number;
   nationalPhoneNumber?: string;
+  websiteUri?: string;
+  /** e.g. "Doctor", "Medical clinic", "Pharmacy". */
+  primaryTypeDisplayName?: { text: string };
+  /** Missing when Google doesn't know the hours. */
+  currentOpeningHours?: { openNow?: boolean };
 }
 
 // Intake chatbots (POST /chat/symptoms, /chat/medications). The server keeps no
@@ -209,6 +242,9 @@ export const api = {
 
   conditionDetail: (input: { name: string; reported: string[]; allergies: string[] }) =>
     request<ConditionDetail>('/conditions/detail', { method: 'POST', body: JSON.stringify(input) }),
+
+  searchProviders: (specialty: string, zip: string) =>
+    request<ProviderSearch>(`/providers/search?specialty=${encodeURIComponent(specialty)}&zip=${zip}`),
 
   nearbyProviders: (specialty: string, lat: number, lng: number) =>
     request<Place[]>(
