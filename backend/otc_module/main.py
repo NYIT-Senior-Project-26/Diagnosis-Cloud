@@ -318,9 +318,11 @@ def safety_check(data: SafetyCheckRequest = Body(...)):
 
                 normalized = " ".join(name.lower().split())
 
+                from otc_module.services.allergy_name_normalizer import canonical_allergen
+
                 # Preliminary exact-name allergy match
                 for allergy in data.allergies:
-                    if normalized == " ".join(allergy.lower().split()):
+                    if canonical_allergen(normalized) == canonical_allergen(allergy):
                         warnings.append({
                             "type": "reported_allergy_match",
                             "ingredient": name,
