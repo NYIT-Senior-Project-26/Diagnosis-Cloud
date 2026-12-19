@@ -1,3 +1,4 @@
+from otc_module.services.otc_allergy_prefilter import passes_allergy_prefilter
 from otc_module.services.otc_body_context import find_body_site
 from otc_module.services.symptom_engine import recognize_symptoms
 from otc_module.services.fda_product_discovery import discover_fda_products
@@ -5,7 +6,7 @@ from otc_module.services.otc_catalog_verifier import verify_otc_catalog
 from otc_module.services.otc_candidate_diversity import select_diverse_candidates
 
 
-def find_otc_candidates(symptoms: list[str]):
+def find_otc_candidates(symptoms: list[str], allergies: list[str] | None = None):
     recognition = recognize_symptoms(symptoms)
 
     categories = recognition["recognized_categories"]
@@ -17,7 +18,7 @@ def find_otc_candidates(symptoms: list[str]):
     for symptom in categories[:5]:
         body_site = find_body_site(symptom, recognition['results'])
         discovery = discover_fda_products(
-            symptom, limit=10, body_site=body_site
+            symptom, limit=30, body_site=body_site
         )
 
         results.append({
@@ -82,13 +83,25 @@ def find_otc_candidates(symptoms: list[str]):
                 and candidate["product_ndc"] in verified_ndcs
             )
 
+    # Exclude reported active-ingredient allergy matches and
+    # products with insufficient ingredient information.
+    for result in results:
+        result["candidates"] = [
+            candidate
+            for candidate in result["candidates"]
+            if passes_allergy_prefilter(
+                catalog_products.get(candidate["product_ndc"]),
+                allergies or [],
+            )
+        ]
+
     # Prefer candidates with different active ingredients.
     # Only verified products are eligible for this selection.
     for result in results:
         result["candidates"] = select_diverse_candidates(
             result["candidates"],
             catalog_products,
-            limit=10,
+            limit=30,
         )
 
 

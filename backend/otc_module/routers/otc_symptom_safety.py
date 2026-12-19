@@ -74,7 +74,7 @@ def symptom_safety_workflow(data: SymptomSafetyRequest):
                 "message": wound["message"],
             }
 
-        workflow = find_otc_candidates(data.symptoms)
+        workflow = find_otc_candidates(data.symptoms, allergies=data.allergies)
 
         # Don't treat unsupported symptoms as treatment requests.
         assessment_needed = [

@@ -49,6 +49,23 @@ def _text(value):
 def is_relevant_label(label, symptom):
     info = label.get("openfda") or {}
 
+    # Exclude products identified as homeopathic.
+    # A searchable drug label does not establish FDA approval.
+    homeopathic_fields = (
+        "purpose",
+        "indications_and_usage",
+        "package_label_principal_display_panel",
+        "warnings",
+        "description",
+        "marketing_category",
+    )
+
+    if any(
+        "homeopath" in _text(label.get(field))
+        for field in homeopathic_fields
+    ):
+        return False
+
     required_routes = ALLOWED_ROUTES.get(symptom)
 
     if required_routes:

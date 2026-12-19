@@ -11,6 +11,8 @@ type Candidate = {
   catalog_verified?: boolean;
   safety_screened?: boolean;
   approved_recommendation?: boolean;
+  allergy_warning?: boolean;
+  safety_screening_attempted?: boolean;
 };
 
 export default function Pharmacy() {
@@ -67,6 +69,51 @@ export default function Pharmacy() {
   const interactions = ddinter?.result?.database_matches ?? [];
   const unresolved = ddinter?.result?.unresolved_medications ?? [];
 
+  // Hide reported allergy matches before applying the 5-product limit.
+  const reportedAllergyNDCs = new Set<string>();
+
+  for (const warning of allergyWarnings) {
+    if (warning.type !== 'reported_allergy_match') continue;
+    if (warning.product_ndc) {
+      reportedAllergyNDCs.add(warning.product_ndc);
+    }
+    for (const ndc of warning.product_ndcs ?? []) {
+      reportedAllergyNDCs.add(ndc);
+    }
+  }
+
+  const visibleNDCs = new Set<string>();
+
+  // Only show catalog-verified products that reached allergy screening.
+  if (allergyScreening) {
+    for (const group of groups) {
+      for (const item of group.candidates ?? []) {
+        const candidate = item as Candidate;
+        const ndc = candidate.product_ndc;
+
+        if (!ndc) continue;
+        if (candidate.catalog_verified !== true) continue;
+        if (candidate.safety_screening_attempted !== true) continue;
+        if (candidate.allergy_warning === true) continue;
+        if (reportedAllergyNDCs.has(ndc)) continue;
+        if (visibleNDCs.has(ndc)) continue;
+
+        visibleNDCs.add(ndc);
+        if (visibleNDCs.size === 5) break;
+      }
+      if (visibleNDCs.size === 5) break;
+    }
+  }
+
+  const otherAllergyWarnings = allergyWarnings.filter(
+    warning => warning.type !== 'reported_allergy_match'
+  );
+
+  const visibleInteractions = interactions.filter(
+    match => !match.product_ndc || visibleNDCs.has(match.product_ndc)
+  );
+
+
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -78,14 +125,14 @@ export default function Pharmacy() {
 
       <View style={styles.warning}>
         <Text style={styles.warningTitle}>
-          Medication safety not established
+          Important information about these OTC options
         </Text>
 
         <Text style={styles.body}>
-          These results are for research and information only.
-          They are not personalized treatment recommendations.
-          Consult a qualified healthcare professional before
-          choosing a medication.
+          These OTC options are provided for informational purposes
+          only. They have not been confirmed safe or appropriate
+          for you. Please consult a pharmacist or qualified
+          healthcare professional before using any medication.
         </Text>
       </View>
 
@@ -107,13 +154,19 @@ export default function Pharmacy() {
             Preliminary medication matches
           </Text>
 
-          {groups.length === 0 && (
+          {visibleNDCs.size === 0 && (
             <Text style={styles.body}>
-              No medication candidates were returned.
+              No allergy-screened medication candidates are available to display.
             </Text>
           )}
 
-          {groups.map((group, groupIndex) => (
+          {groups
+            .filter(group =>
+              (group.candidates ?? []).some(item =>
+                visibleNDCs.has((item as Candidate).product_ndc ?? '')
+              )
+            )
+            .map((group, groupIndex) => (
             <View key={groupIndex} style={styles.card}>
               <Text style={styles.symptom}>
                 Symptom: {group.symptom}
@@ -124,7 +177,11 @@ export default function Pharmacy() {
                   No candidates found for this symptom.
                 </Text>
               ) : (
-                (group.candidates ?? []).map((item, index) => {
+                (group.candidates ?? [])
+                  .filter(item =>
+                    visibleNDCs.has((item as Candidate).product_ndc ?? '')
+                  )
+                  .map((item, index) => {
                   const candidate = item as Candidate;
 
                   return (
@@ -160,9 +217,7 @@ export default function Pharmacy() {
                         }
                       </Text>
 
-                      <Text style={styles.status}>
-                        Preliminary label match — not cleared for use
-                      </Text>
+
                     </View>
                   );
                 })
@@ -170,13 +225,13 @@ export default function Pharmacy() {
             </View>
           ))}
 
-{allergyWarnings.length > 0 && (
+{otherAllergyWarnings.length > 0 && (
   <View style={styles.warning}>
     <Text style={styles.warningTitle}>
       Allergy and ingredient warnings
     </Text>
 
-    {allergyWarnings.map((warning, index) => (
+    {otherAllergyWarnings.map((warning, index) => (
       <Text key={index} style={styles.body}>
         {warning.type === 'reported_allergy_match'
           ? 'Reported allergy match'
@@ -193,13 +248,13 @@ export default function Pharmacy() {
   </View>
 )}
 
-{interactions.length > 0 && (
+{visibleInteractions.length > 0 && (
   <View style={styles.warning}>
     <Text style={styles.warningTitle}>
       Possible drug interactions
     </Text>
 
-    {interactions.map((match, index) => (
+    {visibleInteractions.map((match, index) => (
       <Text key={index} style={styles.body}>
         {match.otc_ingredient || 'OTC ingredient'}
         {' + '}
