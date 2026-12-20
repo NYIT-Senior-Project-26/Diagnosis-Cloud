@@ -8,6 +8,7 @@ from otc_module.services.otc_label_matcher import (
 )
 
 from otc_module.services.otc_relevance import is_relevant_label
+from otc_module.services.otc_age import age_info
 
 FDA_URL = "https://api.fda.gov/drug/label.json"
 
@@ -98,6 +99,8 @@ def discover_fda_products(symptom, limit=5, body_site=None):
             continue
 
         brands = info.get("brand_name") or []
+        # Formulation and youngest labeled age, for otc_age.passes_age_filter
+        ages = age_info(label, brands[0] if brands else None)
 
         for ndc in ndcs:
             if ndc in seen_ndcs:
@@ -129,6 +132,7 @@ def discover_fda_products(symptom, limit=5, body_site=None):
                 "label_evidence": match[
                     "label_evidence"
                 ],
+                **ages,
                 "catalog_verified": False,
                 "safety_screened": False,
                 "approved_recommendation": False,

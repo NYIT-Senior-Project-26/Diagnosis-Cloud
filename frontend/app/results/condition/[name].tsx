@@ -62,19 +62,7 @@ export default function ConditionDetail() {
     <ScreenLayout
       contentStyle={styles.screenContent}
       footerStyle={styles.footer}
-      footer={
-        <View style={styles.footerRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Ask the diagnosis assistant"
-            onPress={() => router.push('/chat/diagnosis')}
-            style={styles.askButton}
-          >
-            <Icon name="message" size={20} color={colors.brandPrimary} />
-          </Pressable>
-          <Button label={urgency.nextStep.label} onPress={() => router.push(urgency.nextStep.href)} style={styles.primary} />
-        </View>
-      }
+      footer={<Button label={urgency.nextStep.label} onPress={() => router.push(urgency.nextStep.href)} />}
     >
       <Hero rank={index + 1} condition={condition} pill={urgency.pill} sourceTitle={detail?.source_title} />
 
@@ -324,18 +312,6 @@ function Fallback({ condition, missing, onRetry }: { condition: Condition; missi
 const styles = StyleSheet.create({
   screenContent: { paddingBottom: 24 },
   footer: { borderTopWidth: 1, borderTopColor: colors.borderDefault },
-  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  askButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.brandPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bgSurface,
-  },
-  primary: { flex: 1 },
   hero: { gap: 10, paddingTop: 8, paddingHorizontal: 24 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rankLabel: { fontFamily: fonts.semibold, fontSize: 11, color: colors.brandPrimary },

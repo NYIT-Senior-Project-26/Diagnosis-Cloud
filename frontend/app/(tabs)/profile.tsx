@@ -1,17 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Icon, IconName } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { OptionCard } from '@/components/OptionCard';
 import { TabPage, TabSection } from '@/components/TabPage';
+import { TRIAGE_LEVELS } from '@/components/TriageBadge';
 import { useIntake } from '@/intake/state';
 import { URGENCY } from '@/results/urgency';
-import { colors, fonts } from '@/theme';
-
-const TONES = {
-  green: { color: colors.triageGreen, background: colors.triageGreenBg, icon: 'check' },
-  yellow: { color: colors.triageYellow, background: colors.triageYellowBg, icon: 'calendar' },
-  red: { color: colors.triageRed, background: colors.triageRedBg, icon: 'alert' },
-} satisfies Record<string, { color: string; background: string; icon: IconName }>;
+import { colors, fonts, triageTones } from '@/theme';
 
 // 4.8 Profile & Settings: only partly built. Still to build from the Figma frame (node 96:1052):
 // 1. Profile card: initials, name, "34 · Female · Non-smoker" and an edit button. Age, sex and
@@ -24,7 +19,6 @@ const TONES = {
 export default function Profile() {
   const { result } = useIntake();
   const urgency = result ? URGENCY[result.urgency] : null;
-  const tone = urgency ? TONES[urgency.pill.tone] : null;
   return (
     <TabPage title="Your profile" subtitle="Manage your health details and share your latest symptom check.">
       <TabSection title="Your health">
@@ -37,13 +31,13 @@ export default function Profile() {
       </TabSection>
 
       <TabSection title="This session">
-        {urgency && tone ? (
+        {result && urgency ? (
           <OptionCard
-            icon={tone.icon}
+            icon={TRIAGE_LEVELS[urgency.badge].icon}
             title={`Triage level: ${urgency.pill.label}`}
-            description={`${result!.next_step}. Tap to see your results.`}
+            description={`${result.next_step}. Tap to see your results.`}
             href="/results"
-            accent={tone}
+            accent={triageTones[urgency.pill.tone]}
           />
         ) : (
           <OptionCard

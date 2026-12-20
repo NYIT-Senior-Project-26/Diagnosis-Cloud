@@ -1,18 +1,20 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fonts } from '@/theme';
+import { colors, fonts, triageTones, TriageTone } from '@/theme';
 import { Icon, IconName } from './Icon';
 
 export type TriageLevel = 'self-care' | 'appointment' | 'emergency';
 
-const LEVELS: Record<TriageLevel, { title: string; icon: IconName; color: string; bg: string }> = {
-  'self-care': { title: 'Self-care at home', icon: 'check', color: colors.triageGreen, bg: colors.triageGreenBg },
-  appointment: { title: 'Book an appointment', icon: 'calendar', color: colors.triageYellow, bg: colors.triageYellowBg },
-  emergency: { title: 'Seek emergency care', icon: 'alert', color: colors.triageRed, bg: colors.triageRedBg },
+/** Each triage level's banner title, icon and tone (shared with the Profile triage card). */
+export const TRIAGE_LEVELS: Record<TriageLevel, { title: string; icon: IconName; tone: TriageTone }> = {
+  'self-care': { title: 'Self-care at home', icon: 'check', tone: 'green' },
+  appointment: { title: 'Book an appointment', icon: 'calendar', tone: 'yellow' },
+  emergency: { title: 'Seek emergency care', icon: 'alert', tone: 'red' },
 };
 
 export function TriageBadge({ level }: { level: TriageLevel }) {
-  const { title, icon, color, bg } = LEVELS[level];
+  const { title, icon, tone } = TRIAGE_LEVELS[level];
+  const { color, background: bg } = triageTones[tone];
   return (
     <View style={[styles.container, { backgroundColor: bg, borderColor: color }]} accessible>
       <View style={[styles.iconCircle, { backgroundColor: color }]}>

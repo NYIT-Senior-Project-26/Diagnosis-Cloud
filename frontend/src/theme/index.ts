@@ -49,6 +49,15 @@ export const colors = {
   triageRedBg: '#fde7e7',
 } as const;
 
+/** Triage colors by tone: text/icon color and its light background. */
+export const triageTones = {
+  green: { color: colors.triageGreen, background: colors.triageGreenBg },
+  yellow: { color: colors.triageYellow, background: colors.triageYellowBg },
+  red: { color: colors.triageRed, background: colors.triageRedBg },
+} as const;
+
+export type TriageTone = keyof typeof triageTones;
+
 /** The bordered white card used across screens. Spread it into a style: `{ ...card, gap: 10 }`. */
 export const card = {
   padding: 16,

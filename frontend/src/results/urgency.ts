@@ -4,6 +4,7 @@ import { Href } from 'expo-router';
 
 import { Urgency } from '@/api/client';
 import { TriageLevel } from '@/components/TriageBadge';
+import { TriageTone } from '@/theme';
 
 interface UrgencyInfo {
   /** The Figma triage banner: 3.1b self-care, 3.1a appointment, 3.1c emergency. */
@@ -14,7 +15,7 @@ interface UrgencyInfo {
   steps: string[];
   nextStep: { label: string; href: Href };
   /** Short label for pills, e.g. the 3.6 hero ("See a doctor"), with its triage color. */
-  pill: { label: string; tone: 'green' | 'yellow' | 'red' };
+  pill: { label: string; tone: TriageTone };
 }
 
 export const URGENCY: Record<Urgency, UrgencyInfo> = {

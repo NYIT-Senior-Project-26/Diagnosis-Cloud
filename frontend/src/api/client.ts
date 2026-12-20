@@ -116,6 +116,8 @@ export interface OTCResult {
   discovery_status?: string;
   catalog_status?: string;
   discovery_results?: OTCDiscoveryResult[];
+  /** NDCs sent to safety screening, in display order: every symptom gets a turn, single-ingredient first. */
+  products_submitted_for_screening?: string[];
   safety_results?: OTCSafetyResults;
   approved_recommendations?: unknown[];
   clinical_clearance: boolean;

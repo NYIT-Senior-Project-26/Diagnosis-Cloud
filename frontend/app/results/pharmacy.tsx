@@ -4,6 +4,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { useIntake } from '@/intake/state';
+import { useProfile } from '@/profile/state';
 import { Body, BulletList, Disclaimer, NoResult, Notice, Pill, ResultsLayout, Section, resultStyles } from '@/results/components';
 import { capitalize, dailyMedUrl, OTCProduct, otcView } from '@/results/otc';
 import { MapsSearchButton } from '@/results/PlacesList';
@@ -18,6 +19,8 @@ const DISCLAIMER =
 // aren't built; "Search in Maps" finds a pharmacy instead.
 export default function Pharmacy() {
   const { result, otcResult } = useIntake();
+  const { profile } = useProfile();
+  const profileAge = profile.age ? Number(profile.age) : null;
   if (!result || !otcResult) return <NoResult />;
 
   const view = otcView(result, otcResult);
@@ -67,6 +70,24 @@ export default function Pharmacy() {
         </Body>
       </Section>
 
+      {view.products.length === 0 ? (
+        <Section title="No matching products">
+          <Body>We didn’t find an over-the-counter product for your symptoms that passed screening. A pharmacist can help.</Body>
+        </Section>
+      ) : (
+        <>
+          <Text style={resultStyles.sectionTitle}>Matching products</Text>
+          {view.products.map((p) => (
+            <ProductCard
+              key={p.ndc}
+              product={p}
+              warning={[...view.interactions, ...view.labelWarnings].some((w) => w.ndc === p.ndc)}
+            />
+          ))}
+        </>
+      )}
+
+
       {hasWarnings && (
         <Section title="Warnings" tone="warning">
           <BulletList
@@ -90,24 +111,7 @@ export default function Pharmacy() {
         </Section>
       )}
 
-      {view.products.length === 0 ? (
-        <Section title="No matching products">
-          <Body>We didn’t find an over-the-counter product for your symptoms that passed screening. A pharmacist can help.</Body>
-        </Section>
-      ) : (
-        <>
-          <Text style={resultStyles.sectionTitle}>Matching products</Text>
-          {view.products.map((p) => (
-            <ProductCard
-              key={p.ndc}
-              product={p}
-              warning={[...view.interactions, ...view.labelWarnings].some((w) => w.ndc === p.ndc)}
-            />
-          ))}
-        </>
-      )}
-
-      <ScreeningSummary medications={view.medicationsChecked} allergies={view.allergiesChecked} />
+      <ScreeningSummary medications={view.medicationsChecked} allergies={view.allergiesChecked} age={profileAge} />
       <Disclaimer text={DISCLAIMER} />
     </ResultsLayout>
   );
@@ -141,7 +145,7 @@ function ProductCard({ product: p, warning }: { product: OTCProduct; warning: bo
       </View>
       {(p.matchedSymptoms.length > 0 || p.combination || warning) && (
         <View style={styles.pills}>
-          {warning && <Pill label="See warnings" tone="red" />}
+          {warning && <Pill label="See warnings below" tone="red" />}
           {p.matchedSymptoms.map((s) => (
             <Pill key={s} label={`For ${s}`} tone="green" check />
           ))}
@@ -156,10 +160,13 @@ function ProductCard({ product: p, warning }: { product: OTCProduct; warning: bo
   );
 }
 
-function ScreeningSummary({ medications, allergies }: { medications: number; allergies: number }) {
+function ScreeningSummary({ medications, allergies, age }: { medications: number; allergies: number; age: number | null }) {
   const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
   return (
     <Notice icon="shield">
+        {age !== null
+          ? `Only products labeled for age ${age} are shown. `
+          : 'Add your age to your profile to see products for your age; adult products are shown. '}
         {allergies > 0 ? `Checked against ${count(allergies, 'allergy', 'allergies')} in your profile; products with a matching ingredient aren’t shown. ` : 'No allergies in your profile to check. '}
         {medications > 0
           ? `Checked for known interactions with ${count(medications, 'medication', 'medications')}.`
