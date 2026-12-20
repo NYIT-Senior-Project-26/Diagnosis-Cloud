@@ -106,7 +106,7 @@ export default function Emergency() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.triageRed },
-  content: { padding: 20, gap: 16 },
+  content: { paddingTop: 20, paddingHorizontal: 24, gap: 16 },
   alert: { alignItems: 'center', gap: 10, paddingVertical: 8 },
   alertIcon: {
     width: 72,

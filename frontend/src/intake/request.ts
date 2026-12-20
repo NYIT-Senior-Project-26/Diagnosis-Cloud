@@ -22,7 +22,7 @@ const API_ALLERGY: Record<AllergyCategory, PatientProfile['allergies'][number]['
   Substance: 'other',
 };
 
-/** The profile as the backend's shared models. Age and sex go top-level; insurance is never sent. */
+/** The profile as the backend's shared models. Age and sex go top-level. */
 export function buildPatientProfile(profile: Profile): PatientProfile {
   return {
     // Setup labels are the backend values, capitalized ("Not sure" → "not sure")
@@ -40,7 +40,7 @@ export function buildPatientProfile(profile: Profile): PatientProfile {
 
 /**
  * Turns the intake answers and profile into a `/predict` request. Details the API
- * has no field for go in `notes`. Insurance is never sent.
+ * has no field for go in `notes`.
  */
 export function buildPredictInput(answers: IntakeAnswers, profile: Profile): SymptomInput {
   const complaint = answers.complaint.trim();

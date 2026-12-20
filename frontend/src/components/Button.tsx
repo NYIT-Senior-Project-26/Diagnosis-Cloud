@@ -9,7 +9,7 @@ interface Props {
   /**
    * `primary` is the standard "Button" in Figma (e.g. "Get started").
    * `hero` is the larger call to action on 2.1 Home ("Check my symptoms").
-   * `neutral` is the outlined Button in Figma (e.g. "Scan insurance card").
+   * `neutral` is the outlined Button in Figma (e.g. "Print" on 4.5).
    */
   variant?: 'primary' | 'hero' | 'neutral';
   icon?: IconName;

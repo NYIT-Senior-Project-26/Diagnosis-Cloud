@@ -4,9 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import { Chip } from '@/components/Chip';
 import { IntakeFooter, IntakeLayout, Subtitle, Title } from '@/intake/components';
 import { FieldLabel, ProfileProgress } from '@/profile/components';
-import { TextField } from '@/components/TextField';
+import { SelectField } from '@/components/SelectField';
 import { BLOOD_PRESSURES, SEXES, SMOKING_STATUSES } from '@/profile/content';
 import { useProfile } from '@/profile/state';
+
+// 0–120, the range the backend accepts.
+const AGES = Array.from({ length: 121 }, (_, age) => ({ value: String(age), label: age === 0 ? 'Under 1' : String(age) }));
 
 // 1.3 Profile · Basic info
 export default function BasicInfo() {
@@ -21,12 +24,12 @@ export default function BasicInfo() {
       <Title>Tell us about you</Title>
       <Subtitle>This helps us tailor follow-up questions and results.</Subtitle>
 
-      <TextField
+      <SelectField
         label="Age"
         value={profile.age}
-        onChangeText={(age) => update({ age: age.replace(/[^0-9]/g, '') })}
-        keyboardType="number-pad"
-        maxLength={3}
+        options={AGES}
+        onChange={(age) => update({ age })}
+        placeholder="Select your age"
       />
 
       <ChipGroup label="Biological sex" options={SEXES} value={profile.sex} onChange={(sex) => update({ sex })} />

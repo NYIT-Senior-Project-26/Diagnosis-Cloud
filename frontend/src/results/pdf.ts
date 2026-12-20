@@ -5,13 +5,15 @@ import { Asset } from 'expo-asset';
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 
-import { PredictionResult } from '@/api/client';
+import { OTCResult, PredictionResult, TOP_PROVIDERS } from '@/api/client';
 import { medicationLabel } from '@/chat/format';
 import { DURATIONS, formatAnswer, getAllFollowUps, SEVERITIES, TRENDS } from '@/intake/content';
 import { buildPredictInput, highRiskSummary } from '@/intake/request';
-import { IntakeAnswers } from '@/intake/state';
+import { IntakeAnswers, ProviderSearchResult } from '@/intake/state';
 import { Profile } from '@/profile/state';
 import { colors as theme } from '@/theme';
+import { capitalize, otcView } from './otc';
+import { cachedListing } from './providerListings';
 import { LIKELIHOOD, URGENCY } from './urgency';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -26,9 +28,74 @@ export function pdfFileName(date = new Date()) {
   return `DiagnosisCloud_Summary_${MONTHS[date.getMonth()]}${date.getDate()}.pdf`;
 }
 
+/** The section that follows the triage level: OTC options (self-care) or nearby providers. */
+export interface CareSection {
+  title: string;
+  items: { name: string; detail: string }[];
+  /** Warnings or caveats printed under the list. */
+  notes: string[];
+}
+
+/**
+ * Self-care: the OTC products from the screening (never "recommended": the backend clears none).
+ * See a doctor: the providers from the last Find care search, if there was one.
+ * Emergency: nothing.
+ */
+export function careSection(
+  result: PredictionResult,
+  otc: OTCResult | null,
+  providers: ProviderSearchResult | null,
+): CareSection | null {
+  if (result.urgency === 'self_care') {
+    if (!otc) return null;
+    const view = otcView(result, otc);
+    if (view.kind !== 'products' || view.products.length === 0) return null;
+    return {
+      title: 'OTC OPTIONS FOUND FOR THESE SYMPTOMS (NOT A PRESCRIPTION)',
+      items: view.products.map((p) => ({
+        name: p.name,
+        detail: [`NDC ${p.ndc}`, p.matchedSymptoms.length > 0 && `label lists ${p.matchedSymptoms.join(', ')}`, p.combination && 'several active ingredients']
+          .filter(Boolean)
+          .join(' · '),
+      })),
+      notes: [
+        ...view.interactions.map((i) => `Possible interaction: ${capitalize(i.ingredient)} with ${i.medication} (DDInter).`),
+        ...view.labelWarnings.map((w) => `Label warning: ${w.message}`),
+        ...view.sharedIngredients.map((name) => `${capitalize(name)} is in more than one product listed.`),
+        'Found by matching the symptoms to FDA drug labels and screened against the reported allergies and medications. Not reviewed by a pharmacist or doctor.',
+      ],
+    };
+  }
+  if (result.urgency === 'see_doctor' && providers) {
+    const { zip, data } = providers;
+    if (data.providers.length === 0) return null;
+    return {
+      title: `NEARBY PROVIDERS · ${data.specialty.toUpperCase()} NEAR ${zip}`,
+      // The same providers as Find care: closed ones (per Google) left out, websites where found.
+      items: data.providers
+        .filter((p) => !cachedListing(p.npi)?.permanently_closed)
+        .slice(0, TOP_PROVIDERS)
+        .map((p) => ({
+          name: p.credential ? `${p.name}, ${p.credential}` : p.name,
+          detail: [p.specialty, p.address, p.phone, cachedListing(p.npi)?.website, p.last_updated && `listing updated ${p.last_updated}`]
+            .filter(Boolean)
+            .join(' · '),
+        })),
+      notes: ['From the NPI Registry (CMS): active listings only, closest to the ZIP first. Listings can still be out of date; call to check they’re taking new patients.'],
+    };
+  }
+  return null;
+}
+
 /** Everything the summary shows, as plain values (used by the 4.5 preview and the PDF). */
-export function summaryContent(result: PredictionResult, answers: IntakeAnswers, profile: Profile) {
-  const input = buildPredictInput(answers, profile); // never includes insurance
+export function summaryContent(
+  result: PredictionResult,
+  answers: IntakeAnswers,
+  profile: Profile,
+  otc: OTCResult | null = null,
+  providers: ProviderSearchResult | null = null,
+) {
+  const input = buildPredictInput(answers, profile);
   const urgency = URGENCY[result.urgency];
   const now = new Date();
   const duration = DURATIONS.find((d) => d.id === answers.duration);
@@ -64,6 +131,7 @@ export function summaryContent(result: PredictionResult, answers: IntakeAnswers,
     followUps,
     conditions: result.conditions.map((c) => ({ name: c.name, likelihood: LIKELIHOOD[c.likelihood].label })),
     profile: profileParts.length > 0 ? profileParts.join('  ·  ') : 'None reported',
+    care: careSection(result, otc, providers),
   };
 }
 
@@ -92,6 +160,14 @@ export function summaryHtml(s: Summary, logo: string) {
         `<tr><td class="${i === 0 ? 'top' : ''}">${i + 1}. ${esc(c.name)}</td><td class="lvl">${esc(c.likelihood)}</td></tr>`,
     )
     .join('');
+
+  const care = s.care
+    ? `<h2>${esc(s.care.title)}</h2>
+  <table class="care">${s.care.items
+    .map((item) => `<tr><td><b>${esc(item.name)}</b><br/><span>${esc(item.detail)}</span></td></tr>`)
+    .join('')}</table>
+  ${s.care.notes.map((n) => `<p class="note">${esc(n)}</p>`).join('')}`
+    : '';
 
   return `<!doctype html>
 <html><head><meta charset="utf-8"/>
@@ -123,6 +199,9 @@ export function summaryHtml(s: Summary, logo: string) {
   .conds td { padding: 3px 0; font-size: 10.5px; }
   .conds td.top { font-weight: 600; }
   .conds td.lvl { text-align: right; font-size: 10px; font-weight: 600; color: ${theme.brandPrimary}; }
+  .care td { padding: 4px 0; font-size: 10.5px; border-bottom: 1px solid ${theme.borderDefault}; }
+  .care td span { font-size: 9.5px; color: ${theme.textSecondary}; }
+  .note { font-size: 9px; color: ${theme.textSecondary}; }
   .spacer { flex: 1; }
   .foot { font-size: 8.5px; line-height: 1.4; color: ${theme.textSecondary}; }
 </style></head>
@@ -146,6 +225,8 @@ export function summaryHtml(s: Summary, logo: string) {
 
   <h2>TOP POSSIBLE CONDITIONS (LIKELIHOOD)</h2>
   <table class="conds">${conditions}</table>
+
+  ${care}
 
   <h2>PATIENT PROFILE</h2>
   <p>${esc(s.profile)}</p>

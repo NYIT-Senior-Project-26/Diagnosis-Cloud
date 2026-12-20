@@ -1,10 +1,10 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
-import type { OTCResult, PredictionResult } from '@/api/client';
+import type { OTCResult, PredictionResult, ProviderSearch } from '@/api/client';
 import { DurationId, FollowUpAnswer, HighRiskId, Severity, toggleBodyArea, Trend } from './content';
 
 export interface IntakeAnswers {
-  /** Free-text description from 2.2, or their messages in the AI assistant chat (4.2). */
+  /** Their messages in the AI assistant chat (4.2); empty for the body-map intake. */
   complaint: string;
   /** Symptoms picked from chips on the body map (2.3), or found by the AI assistant. */
   symptoms: string[];
@@ -43,8 +43,16 @@ interface IntakeState {
   reset: () => void;
   result: PredictionResult | null;
   setResult: (result: PredictionResult | null) => void;
-    otcResult: OTCResult | null;
+  otcResult: OTCResult | null;
   setOtcResult: (result: OTCResult | null) => void;
+  /** The last Find care (3.3) search, so the doctor PDF can list nearby providers. */
+  providerSearch: ProviderSearchResult | null;
+  setProviderSearch: (search: ProviderSearchResult | null) => void;
+}
+
+export interface ProviderSearchResult {
+  zip: string;
+  data: ProviderSearch;
 }
 
 const IntakeContext = createContext<IntakeState | null>(null);
@@ -54,6 +62,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
   const [answers, setAnswers] = useState(EMPTY_ANSWERS);
   const [result, setResult] = useState<PredictionResult | null>(null);
   const [otcResult, setOtcResult] = useState<OTCResult | null>(null);
+  const [providerSearch, setProviderSearch] = useState<ProviderSearchResult | null>(null);
 
   const update = useCallback((patch: Partial<IntakeAnswers>) => {
     setAnswers((prev) => ({ ...prev, ...patch }));
@@ -77,14 +86,13 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
 
   const toggleArea = useCallback((id: string) => setAnswers((prev) => toggleBodyArea(prev, id)), []);
 
-  
-const reset = useCallback(() => {
-  setAnswers(EMPTY_ANSWERS);
-  setResult(null);
-  setOtcResult(null);
-}, []);
+  const reset = useCallback(() => {
+    setAnswers(EMPTY_ANSWERS);
+    setResult(null);
+    setOtcResult(null);
+    setProviderSearch(null);
+  }, []);
 
-  
   const value = useMemo(
     () => ({
       answers,
@@ -96,8 +104,10 @@ const reset = useCallback(() => {
       setResult,
       otcResult,
       setOtcResult,
+      providerSearch,
+      setProviderSearch,
     }),
-    [answers, update, toggleSymptom, toggleArea, reset, result, otcResult],
+    [answers, update, toggleSymptom, toggleArea, reset, result, otcResult, providerSearch],
   );
 
   return <IntakeContext.Provider value={value}>{children}</IntakeContext.Provider>;

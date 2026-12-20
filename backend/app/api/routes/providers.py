@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query
 
-from app.schemas.provider import ProviderSearch
+from app.schemas.provider import ProviderListing, ProviderSearch
 from app.services.external import google_places, npi_registry, zocdoc
 
 router = APIRouter(prefix="/providers", tags=["providers"])
@@ -16,6 +16,21 @@ async def search(
         return await npi_registry.search(specialty, zip)
     except npi_registry.RegistryError as e:
         raise HTTPException(status_code=502, detail=str(e)) from e
+
+
+@router.get("/listing", response_model=ProviderListing)
+async def listing(
+    npi: str = Query(pattern=r"^\d{10}$"),
+    name: str = Query(min_length=1, max_length=200),
+    address: str = Query(min_length=1, max_length=300),
+    zip: str = Query(pattern=r"^\d{5}$"),
+):
+    """A Find care provider's Google Places listing: website, and whether it's permanently closed
+    (the app then drops the provider). Only the provider's public details are sent to Google."""
+    try:
+        return await google_places.find_listing(npi, name, address, zip)
+    except google_places.PlacesNotConfigured as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
 
 
 @router.get("/nearby")

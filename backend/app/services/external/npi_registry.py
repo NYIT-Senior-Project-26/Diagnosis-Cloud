@@ -9,7 +9,12 @@ How the registry searches, and how this module works around it:
   is in the part after the comma (or in a label with no comma).
 - `postal_code` matches the start of the 9-digit ZIP and allows a trailing `*`, so when a
   ZIP has few results the search widens to nearby ZIPs (same first 4, then first 3 digits).
-- At most 200 results per request, sorted by last name.
+- At most 200 results per request, sorted by last name. This module re-sorts them by distance
+  from the searched ZIP (between ZIP centroids, see zip_distance.py), closest first; providers
+  at the same distance (e.g. all in the searched ZIP) are ordered by the record's `last_updated`
+  date, newest first. The app shows the top 6.
+- Only active NPIs are kept (`basic.status` "A"). The registry has no "closed" flag; a
+  deactivated NPI (retired, deceased, business dissolved) is the closest it has.
 """
 
 import asyncio
@@ -17,6 +22,8 @@ import re
 from dataclasses import dataclass
 
 import httpx
+
+from app.services.external.zip_distance import miles_between
 
 URL = "https://npiregistry.cms.hhs.gov/api/"
 PAGE = 200
@@ -127,6 +134,8 @@ def _to_provider(result: dict, taxonomy: str, zip_prefix: str) -> dict | None:
     if not location or not (location.get("postal_code") or "").startswith(zip_prefix):
         return None
     basic = result.get("basic", {})
+    if not _is_active(basic):
+        return None
     is_org = result.get("enumeration_type") == "NPI-2"
     if is_org:
         dba = next((n for n in result.get("other_names", []) if n.get("type") == "Doing Business As"), None)
@@ -150,7 +159,14 @@ def _to_provider(result: dict, taxonomy: str, zip_prefix: str) -> dict | None:
         "address": f"{street}, {pretty(location.get('city') or '')}, {location.get('state') or ''} {zip5}".strip(),
         "zip": zip5,
         "phone": location.get("telephone_number") or None,
+        "last_updated": basic.get("last_updated") or None,
     }
+
+
+def _is_active(basic: dict) -> bool:
+    """False for deactivated NPIs. Records without a status are kept (the registry always sends one)."""
+    status = basic.get("status")
+    return (status is None or status == "A") and not basic.get("deactivation_date")
 
 
 async def _search_term(client: httpx.AsyncClient, specialty: Specialty, term: str, postal_code: str) -> list[dict]:
@@ -192,8 +208,13 @@ async def search(specialty_text: str, zip_code: str, max_results: int = 100) -> 
                 providers.setdefault(p["npi"], p)
             if len(providers) >= ENOUGH:
                 break
-    # Those in the ZIP itself first; otherwise the registry's order (by last name).
-    ordered = sorted(providers.values(), key=lambda p: p["zip"] != zip_code)
+    for p in providers.values():
+        miles = miles_between(zip_code, p["zip"])
+        p["distance_miles"] = None if miles is None else round(miles, 1)
+    # Closest first, unknown distances last; ties go most recently updated first
+    # ("YYYY-MM-DD" sorts as text, records without a date last). Two stable sorts.
+    ordered = sorted(providers.values(), key=lambda p: p["last_updated"] or "", reverse=True)
+    ordered.sort(key=lambda p: (p["distance_miles"] is None, p["distance_miles"] or 0.0))
     return {
         "specialty": specialty.label,
         "specialty_matched": matched,

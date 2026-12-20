@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, TextInputInstance } from 'react-native';
+import { TextInputInstance } from 'react-native';
 
-import { Button } from '@/components/Button';
 import { IntakeFooter, IntakeLayout, Subtitle, Title } from '@/intake/components';
 import { AddLink, ListCard, ProfileProgress } from '@/profile/components';
 import { SearchField } from '@/components/TextField';
@@ -79,11 +78,6 @@ export default function Medications() {
         action={{ icon: 'edit-18', label: 'Edit', onPress: edit }}
       />
       <AddLink label="Add medication" centered onPress={() => (name.trim() ? addTyped() : input.current?.focus())} />
-      <Button
-        label="Scan a prescription label"
-        variant="neutral"
-        onPress={() => Alert.alert('Scan a label', 'Scanning is not available yet. Please type the medication name.')}
-      />
     </IntakeLayout>
   );
 }

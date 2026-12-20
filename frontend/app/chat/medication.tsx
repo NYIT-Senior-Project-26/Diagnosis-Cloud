@@ -6,12 +6,17 @@ import { api, MedicationChatResponse } from '@/api/client';
 import { medicationLabel } from '@/chat/format';
 import { useChat } from '@/chat/useChat';
 import { Button } from '@/components/Button';
-import { ChatPanel, ChatTag, ChatView, chatStyles } from '@/components/chat';
+import { ChatIntro, ChatPanel, ChatTag, ChatView, chatStyles } from '@/components/chat';
 import { upsertMedications, useProfile } from '@/profile/state';
 
-const GREETING =
-  "Hi! Let's put together a list of the medications you take: prescriptions, " +
-  "over-the-counter medicines, vitamins and supplements. What's the first one?";
+const GREETING = "Hi! What's the first medication you take? Include the dose and how often, if you know them.";
+
+const INTRO: ChatIntro = {
+  icon: 'pill',
+  title: 'Your medication list',
+  description:
+    'Tell me what you take: prescriptions, over-the-counter medicines, vitamins and supplements. I’ll add them to your profile. I can’t advise on doses or interactions; ask a pharmacist.',
+};
 
 const SUGGESTIONS = ["I don't take any medications", 'Lisinopril 10 mg every morning', 'Ibuprofen when I need it'];
 
@@ -43,6 +48,7 @@ export default function MedicationChat() {
 
   return (
     <ChatView
+      intro={INTRO}
       messages={chat.messages}
       loading={chat.loading}
       error={chat.error}
@@ -54,8 +60,8 @@ export default function MedicationChat() {
       onRestart={chat.restart}
       full={chat.full}
       placeholder="Tell me about a medication…"
+      started={chat.started}
       suggestions={SUGGESTIONS}
-      showSuggestions={!chat.started}
       panel={result && <MedicationPanel result={result} saved={saved} onSave={() => save(result)} />}
     />
   );
@@ -75,7 +81,7 @@ function MedicationPanel({
   if (empty && !ready_for_prediction) return null;
 
   return (
-    <ChatPanel title="Your medications">
+    <ChatPanel icon="pill-16" title="Your medications">
       {empty ? (
         <Text style={chatStyles.note}>No medications.</Text>
       ) : (

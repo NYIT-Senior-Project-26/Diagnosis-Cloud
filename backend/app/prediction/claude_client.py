@@ -50,8 +50,16 @@ What to return (it is shown to the patient, so write plainly, for a non-medical 
   - matching_symptoms: 2–6 short labels for the reported answers that fit it, e.g.
     "Fever", "Sore throat", "No cough". Only things the patient actually reported.
   - rationale: one or two sentences on why it fits this patient's answers.
-- next_step: a short headline for what to do, e.g. "See a doctor within 24–48 hours"
-  or "Rest and recover at home". At most 8 words.
+- urgency: one of three levels.
+  - self_care: mild symptoms that can be managed at home.
+  - see_doctor: a clinician should check it but it isn't an emergency. This covers
+    both "within a few days" and "today, at an urgent care clinic"; say which in
+    next_step and advice.
+  - emergency: call 911 or go to the emergency room now.
+- next_step: a short headline for what to do, e.g. "See a doctor within 24–48 hours",
+  "Go to urgent care today" or "Rest and recover at home". At most 8 words.
+- recommended_specialty: the kind of clinician to see, e.g. "Primary care" or
+  "Dermatology". Use "Urgent care" when they should be seen today.
 - advice: two or three sentences explaining the next step.
 - warning_signs: for self_care only, 2–4 short signs that mean they should see a
   doctor instead, e.g. "Fever above 101°F lasting more than 3 days". Empty otherwise.

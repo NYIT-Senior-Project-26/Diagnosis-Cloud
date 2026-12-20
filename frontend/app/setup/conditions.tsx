@@ -1,15 +1,15 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/Chip';
 import { IntakeFooter, IntakeLayout, Subtitle, Title } from '@/intake/components';
-import { ProfileProgress } from '@/profile/components';
+import { finishProfile, ProfileProgress } from '@/profile/components';
 import { SearchField } from '@/components/TextField';
 import { CONDITIONS } from '@/profile/content';
 import { useProfile } from '@/profile/state';
 
-// 1.6 Profile · Ongoing conditions.
+// 1.6 Profile · Ongoing conditions, the last setup step. 1.7 Insurance was removed: the provider
+// search (NPI Registry) can't check which plans a provider accepts.
 // Figma's note about unlocking the Chronic Condition Tracker is left out: the tracker
 // needs saved data, which this app doesn't keep.
 export default function Conditions() {
@@ -25,7 +25,7 @@ export default function Conditions() {
   }
 
   function next() {
-    router.push('/setup/insurance');
+    finishProfile();
   }
 
   return (

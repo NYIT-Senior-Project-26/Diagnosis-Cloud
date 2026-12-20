@@ -1,11 +1,13 @@
+import { router } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { NoResult } from '@/results/components';
+import { URGENCY } from '@/results/urgency';
 import { createSummaryPdf, logoDataUri, PDF_PAGE, pdfFileName, summaryContent, summaryHtml } from '@/results/pdf';
 import { useIntake } from '@/intake/state';
 import { useProfile } from '@/profile/state';
@@ -16,15 +18,17 @@ import { colors, fonts, palette } from '@/theme';
 // Nothing is saved: the PDF is written to the cache for sharing, then deleted.
 export default function Export() {
   const insets = useSafeAreaInsets();
-  const { result, answers } = useIntake();
+  const { result, answers, otcResult, providerSearch } = useIntake();
   const { profile } = useProfile();
   const [busy, setBusy] = useState<'share' | 'print' | null>(null);
 
   const summary = useMemo(
-    () => (result ? summaryContent(result, answers, profile) : null),
-    [result, answers, profile],
+    () => (result ? summaryContent(result, answers, profile, otcResult, providerSearch) : null),
+    [result, answers, profile, otcResult, providerSearch],
   );
   if (!result || !summary) return <NoResult />;
+  // Doctor results list nearby providers only after a Find care search (3.3).
+  const needsProviders = result.urgency === 'see_doctor' && !providerSearch;
   const buildHtml = async () => summaryHtml(summary, await logoDataUri());
 
   async function share() {
@@ -80,6 +84,18 @@ export default function Export() {
               {i + 1}. {c.name} · {c.likelihood}
             </Text>
           ))}
+          {summary.care && (
+            <>
+              <Text style={styles.pageHeading} numberOfLines={1}>
+                {summary.care.title}
+              </Text>
+              {summary.care.items.slice(0, 3).map((item) => (
+                <Text key={item.name} style={styles.pageText} numberOfLines={1}>
+                  {item.name}
+                </Text>
+              ))}
+            </>
+          )}
           <View style={styles.pageLines}>
             {[90, 75, 85, 60].map((w) => (
               <View key={w} style={[styles.pageLine, { width: `${w}%` }]} />
@@ -87,16 +103,27 @@ export default function Export() {
           </View>
         </View>
         <Text style={styles.fileName}>{pdfFileName()}</Text>
-        <Text style={styles.fileInfo}>1 page · PDF</Text>
+        <Text style={styles.fileInfo}>PDF</Text>
       </ScrollView>
 
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
         <View style={styles.grabber} />
+        {needsProviders && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(URGENCY[result.urgency].nextStep.href)}
+            style={styles.hint}
+          >
+            <Text style={styles.hintText}>Want nearby providers in the PDF? Search Find care with your ZIP code first.</Text>
+            <Text style={styles.hintLink}>Find providers</Text>
+          </Pressable>
+        )}
         <Button label="Share PDF" icon="message" loading={busy === 'share'} disabled={busy !== null} onPress={share} />
         <Button label="Print" variant="neutral" loading={busy === 'print'} disabled={busy !== null} onPress={print} />
         <Text style={styles.note}>
-          Includes your result, possible conditions and what you reported, but not your insurance. Once shared, it’s kept
-          by the app you send it to, so only share it with people you trust.
+          Includes your result, possible conditions, what you reported and, if available, OTC options or nearby
+          providers. Once shared, it’s kept by the app you send it to, so only share it with
+          people you trust.
         </Text>
       </View>
     </View>
@@ -129,4 +156,7 @@ const styles = StyleSheet.create({
   },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.borderDefault, marginBottom: 4 },
   note: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 18, color: colors.textSecondary },
+  hint: { gap: 4, padding: 12, borderRadius: 12, backgroundColor: colors.brandPrimaryLight },
+  hintText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.textPrimary },
+  hintLink: { fontFamily: fonts.semibold, fontSize: 14, color: colors.brandPrimary },
 });
