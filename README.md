@@ -1,4 +1,4 @@
-# SymptomPredict
+# Diagnosis Cloud
 
 | Layer | Tech | Location |
 |---|---|---|
