@@ -1,7 +1,7 @@
-// Options shown during profile setup (Figma 1.3–1.7).
+// Options shown during profile setup (Figma 1.3–1.6).
 
 /** Progress bar labels. Figma shows "of 6" because it counts the hidden 1.8 Language step. */
-export const PROFILE_STEPS = ['Basic info', 'Allergies', 'Medications', 'Conditions', 'Insurance'];
+export const PROFILE_STEPS = ['Basic info', 'Allergies', 'Medications', 'Conditions'];
 
 export const SEXES = ['Female', 'Male', 'Intersex'] as const;
 export const BLOOD_PRESSURES = ['Normal', 'High', 'Low', 'Not sure'] as const;

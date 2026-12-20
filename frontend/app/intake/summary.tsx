@@ -34,9 +34,6 @@ export default function Summary() {
     ({ pathname, params: { ...params, edit: '1' } }) as Href;
 
   const rows: Row[] = [];
-  if (answers.complaint.trim()) {
-    rows.push({ label: 'Chief complaint', value: answers.complaint.trim(), edit: edit('/intake') });
-  }
   // Symptom chips are on the body map.
   if (answers.symptoms.length > 0) {
     rows.push({ label: 'Symptoms', value: answers.symptoms.join(', '), edit: edit('/intake/body-map') });

@@ -5,13 +5,18 @@ import { api, SymptomChatResponse } from '@/api/client';
 import { overallSeverity, symptomLabel } from '@/chat/format';
 import { useChat } from '@/chat/useChat';
 import { Button } from '@/components/Button';
-import { ChatPanel, ChatTag, ChatView, chatStyles } from '@/components/chat';
+import { ChatIntro, ChatPanel, ChatTag, ChatView, chatStyles } from '@/components/chat';
 import { useIntake } from '@/intake/state';
 import { colors, fonts } from '@/theme';
 
-const GREETING =
-  "Hi! I'll help you describe how you're feeling so we can check your symptoms. " +
-  "In your own words, what's been bothering you?\n\nIf this is an emergency, call 911.";
+const GREETING = "Hi! In your own words, what's been bothering you?\n\nIf this is an emergency, call 911.";
+
+const INTRO: ChatIntro = {
+  icon: 'sparkles',
+  title: 'Describe your symptoms',
+  description:
+    'I’ll ask a few questions and note each symptom and how strong it is. When you’re done, you’ll see possible matches. I can’t diagnose you or give treatment advice.',
+};
 
 const SUGGESTIONS = [
   "I've had a headache and a fever since yesterday",
@@ -42,6 +47,7 @@ export default function DiagnosisChat() {
 
   return (
     <ChatView
+      intro={INTRO}
       messages={chat.messages}
       loading={chat.loading}
       error={chat.error}
@@ -50,8 +56,8 @@ export default function DiagnosisChat() {
       onRestart={chat.restart}
       full={chat.full}
       placeholder="Describe your symptoms…"
+      started={chat.started}
       suggestions={SUGGESTIONS}
-      showSuggestions={!chat.started}
       panel={result && <SymptomPanel result={result} onSeeResults={() => seeResults(result)} />}
     />
   );
@@ -80,7 +86,7 @@ function SymptomPanel({ result, onSeeResults }: { result: SymptomChatResponse; o
   if (symptoms.length === 0 && pending_severity.length === 0 && unmatched.length === 0) return null;
 
   return (
-    <ChatPanel title="What I’ve noted">
+    <ChatPanel icon="activity" title="What I’ve noted">
       <View style={chatStyles.tags}>
         {symptoms.map((s) => (
           <ChatTag key={s.name} label={`${symptomLabel(s.name)} · ${s.severity}/10`} />
@@ -102,7 +108,7 @@ function SymptomPanel({ result, onSeeResults }: { result: SymptomChatResponse; o
 const styles = StyleSheet.create({
   emergency: {
     gap: 8,
-    marginHorizontal: 16,
+    marginHorizontal: 24,
     marginBottom: 10,
     padding: 14,
     borderRadius: 14,

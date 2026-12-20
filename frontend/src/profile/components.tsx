@@ -1,4 +1,4 @@
-// Building blocks shared by the profile setup screens (Figma 1.3–1.7).
+// Building blocks shared by the profile setup screens (Figma 1.3–1.6).
 import { router } from 'expo-router';
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

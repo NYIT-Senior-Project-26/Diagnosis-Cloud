@@ -10,7 +10,7 @@ interface Props {
   labels?: string[];
   /**
    * `intake`: "Step 1 of 3" on the left, step name on the right (Figma "Stepper").
-   * `profile`: step name on the left, "1 of 5" on the right (profile setup, 1.3–1.7).
+   * `profile`: step name on the left, "1 of 4" on the right (profile setup, 1.3–1.6).
    */
   variant?: 'intake' | 'profile';
 }

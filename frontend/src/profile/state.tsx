@@ -29,7 +29,6 @@ export interface Profile {
   allergies: Allergy[];
   medications: ProfileMedication[];
   conditions: string[];
-  insurance: { provider: string; plan: string; selfPay: boolean };
 }
 
 const EMPTY_PROFILE: Profile = {
@@ -40,7 +39,6 @@ const EMPTY_PROFILE: Profile = {
   allergies: [],
   medications: [],
   conditions: [],
-  insurance: { provider: '', plan: '', selfPay: false },
 };
 
 interface ProfileState {
@@ -63,7 +61,7 @@ export function useProfile() {
   return ctx;
 }
 
-/** The health details that affect a symptom check (not age, sex or insurance). */
+/** The health details that affect a symptom check (not age or sex). */
 export function hasHealthDetails(profile: Profile) {
   return profile.allergies.length > 0 || profile.medications.length > 0 || profile.conditions.length > 0;
 }

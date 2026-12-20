@@ -9,9 +9,13 @@ import { Icon, IconName } from '@/components/Icon';
 import { ScreenLayout } from '@/components/ScreenLayout';
 import { TriageBadge } from '@/components/TriageBadge';
 import { useIntake } from '@/intake/state';
-import { BulletList, NoResult, Pill, Section } from '@/results/components';
+import { BulletList, NoResult, Pill, resultStyles, Section } from '@/results/components';
 import { LIKELIHOOD, URGENCY } from '@/results/urgency';
 import { card, colors, fonts } from '@/theme';
+
+// The ML model's ranking that Claude was given, kept for checking the model. Hidden: set to
+// true to show the "Model ranking" box at the bottom of the results screen again.
+const SHOW_MODEL_RANKING = false;
 
 const DISCLAIMER =
   'DiagnosisCloud provides information, not a medical diagnosis. If symptoms get worse, seek care right away.';
@@ -19,7 +23,7 @@ const DISCLAIMER =
 // 3.1a–c Triage Result. One screen; the badge, next step and "watch for" box follow the
 // urgency (3.1a appointment, 3.1b self-care, 3.1c emergency).
 export default function TriageResult() {
- const { result, otcResult } = useIntake();
+  const { result } = useIntake();
   const [expanded, setExpanded] = useState(0);
   if (!result) return <NoResult />;
 
@@ -69,26 +73,10 @@ export default function TriageResult() {
         </DiagnosisCard>
       ))}
 
-      
-<View style={styles.actions}>
-  <Button label={urgency.nextStep.label} onPress={nextStep} />
-
-  {result.urgency === 'self_care' &&
-    otcResult &&
-    urgency.nextStep.href !== '/results/pharmacy' && (
-      <Button
-        label="View OTC Screening Information"
-        variant="neutral"
-        onPress={() => router.push('/results/pharmacy')}
-      />
-    )}
-
-  <Button
-    label="Export PDF for my doctor"
-    variant="neutral"
-    onPress={() => router.push('/export')}
-  />
-</View>
+      <View style={styles.actions}>
+        <Button label={urgency.nextStep.label} onPress={nextStep} />
+        <Button label="Export PDF for my doctor" variant="neutral" onPress={() => router.push('/export')} />
+      </View>
 
       <Text style={styles.disclaimer}>{DISCLAIMER}</Text>
       <Pressable
@@ -99,7 +87,8 @@ export default function TriageResult() {
         <Text style={styles.done}>Done</Text>
       </Pressable>
 
-      {__DEV__ && <ModelRanking result={result} />}
+      {SHOW_MODEL_RANKING && <ModelRanking result={result} />}
+
     </ScreenLayout>
   );
 }
@@ -148,10 +137,10 @@ function showHowWeRank() {
   );
 }
 
-/** The ML model's ranking that Claude was given. Development builds only; not in Figma. */
+/** The ML model's ranking that Claude was given. Hidden (SHOW_MODEL_RANKING); not in Figma. */
 function ModelRanking({ result }: { result: PredictionResult }) {
   return (
-    <Section title="Model ranking (development only)">
+    <Section title="Model ranking">
       <Text style={styles.small}>
         Symptoms used: {result.model_symptoms.length > 0 ? result.model_symptoms.join(', ') : 'none matched the model'}
       </Text>
@@ -177,7 +166,7 @@ const styles = StyleSheet.create({
   watchHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   watchTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.textPrimary },
   conditionsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.textPrimary },
+  sectionTitle: resultStyles.sectionTitle,
   caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 13 * 1.45, color: colors.textSecondary },
   matchingTitle: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textPrimary },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -187,6 +176,7 @@ const styles = StyleSheet.create({
   link: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6 },
   linkText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.brandPrimary },
   actions: { gap: 10 },
+  small: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 18, color: colors.textSecondary },
   disclaimer: {
     fontFamily: fonts.regular,
     fontSize: 12,
@@ -195,5 +185,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   done: { fontFamily: fonts.semibold, fontSize: 14, color: colors.brandPrimary, textAlign: 'center' },
-  small: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 18, color: colors.textSecondary },
 });

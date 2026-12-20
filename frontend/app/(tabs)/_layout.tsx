@@ -8,7 +8,6 @@ import { NavBottom } from '@/components/NavBottom';
 // Matches the "Nav/Bottom" component in Figma.
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'home', title: 'Home', icon: 'home' },
-  { name: 'history', title: 'History', icon: 'clock' },
   { name: 'chat', title: 'Chat', icon: 'message' },
   { name: 'profile', title: 'Profile', icon: 'user' },
 ];

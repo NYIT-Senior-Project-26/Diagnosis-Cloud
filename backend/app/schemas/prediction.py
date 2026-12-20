@@ -69,7 +69,9 @@ class PredictionResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     conditions: list[Condition]
-    urgency: Literal["self_care", "see_doctor", "urgent_care", "emergency"]
+    # Three levels, matching the triage banners. see_doctor covers both "in a day or two" and
+    # "today at urgent care"; next_step and recommended_specialty say which.
+    urgency: Literal["self_care", "see_doctor", "emergency"]
     # Short headline for "What to do next", e.g. "See a doctor within 24–48 hours"
     next_step: str
     recommended_specialty: str

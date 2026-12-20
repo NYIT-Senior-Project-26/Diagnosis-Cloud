@@ -15,6 +15,16 @@ class Provider(BaseModel):
     address: str
     zip: str
     phone: str | None
+    last_updated: str | None = None  # when the registry record was last updated, "YYYY-MM-DD"
+    # Miles from the searched ZIP, between ZIP centroids (0 in the same ZIP); None if unknown
+    distance_miles: float | None = None
+
+
+class ProviderListing(BaseModel):
+    """From the provider's Google Places listing at the same address; empty when there's none."""
+
+    website: str | None
+    permanently_closed: bool
 
 
 class ProviderSearch(BaseModel):

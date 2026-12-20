@@ -1,15 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { api, Provider, ProviderSearch } from '@/api/client';
+import { api, Provider, ProviderSearch, TOP_PROVIDERS } from '@/api/client';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
+import { TextField } from '@/components/TextField';
 import { useIntake } from '@/intake/state';
-import { useProfile } from '@/profile/state';
-import { ResultsLayout } from '@/results/components';
+import { Disclaimer, Notice, ResultsLayout } from '@/results/components';
 import { MapsSearchButton, openMapsSearch } from '@/results/PlacesList';
+import { cachedListing, useProviderListings } from '@/results/providerListings';
 import { card, colors, fonts } from '@/theme';
 
 type Filter = 'female' | 'male' | 'md';
@@ -20,7 +21,6 @@ const FILTERS: { id: Filter; label: string; keep: (p: Provider) => boolean }[] =
   { id: 'male', label: 'Male provider', keep: (p) => p.sex === 'male' },
   { id: 'md', label: 'MD or DO only', keep: (p) => isPhysician(p.credential) },
 ];
-const PAGE = 20;
 
 // The ZIP code is kept for this app session only (nothing is saved).
 let lastZip = '';
@@ -32,13 +32,11 @@ let lastZip = '';
 // out: people call to book.
 export default function Providers() {
   const params = useLocalSearchParams<{ query?: string }>();
-  const { result } = useIntake();
-  const { profile } = useProfile();
+  const { result, setProviderSearch } = useIntake();
   const recommended = params.query || result?.recommended_specialty || 'Primary care';
   const [zip, setZip] = useState(lastZip);
   const [search, setSearch] = useState<Search>({ status: 'idle' });
   const [filters, setFilters] = useState<Filter[]>([]);
-  const [shownCount, setShownCount] = useState(PAGE);
   const latest = useRef(0);
 
   const run = useCallback(
@@ -46,15 +44,17 @@ export default function Providers() {
       const id = ++latest.current;
       lastZip = code;
       setSearch({ status: 'loading' });
-      setShownCount(PAGE);
       try {
         const data = await api.searchProviders(recommended, code);
-        if (id === latest.current) setSearch({ status: 'done', data });
+        if (id === latest.current) {
+          setSearch({ status: 'done', data });
+          setProviderSearch({ zip: code, data }); // for the doctor PDF (4.4)
+        }
       } catch {
         if (id === latest.current) setSearch({ status: 'error' });
       }
     },
-    [recommended],
+    [recommended, setProviderSearch],
   );
 
   useEffect(() => {
@@ -86,7 +86,12 @@ export default function Providers() {
     : topCondition && `Matched to your top result · ${topCondition}`;
   const data = search.status === 'done' ? search.data : null;
   const label = data?.specialty ?? recommended;
-  const matching = data ? data.providers.filter((p) => FILTERS.every((f) => !filters.includes(f.id) || f.keep(p))) : [];
+  const filtered = data ? data.providers.filter((p) => FILTERS.every((f) => !filters.includes(f.id) || f.keep(p))) : [];
+  // Google listings are looked up for the providers on screen; permanently closed ones drop out,
+  // and the next closest provider takes their place.
+  const matching = filtered.filter((p) => !cachedListing(p.npi)?.permanently_closed);
+  const shown = matching.slice(0, TOP_PROVIDERS);
+  const listing = useProviderListings(shown);
 
   return (
     <ResultsLayout>
@@ -100,22 +105,17 @@ export default function Providers() {
         </View>
       </View>
 
-      <View style={styles.zipField}>
-        <Text style={styles.zipLabel}>ZIP code</Text>
-        <TextInput
-          style={styles.zipInput}
-          value={zip}
-          onChangeText={onChangeZip}
-          placeholder="e.g. 10016"
-          placeholderTextColor={colors.textSecondary}
-          keyboardType="number-pad"
-          maxLength={5}
-          autoComplete="postal-code"
-          textContentType="postalCode"
-          accessibilityLabel="ZIP code"
-          returnKeyType="search"
-        />
-      </View>
+      <TextField
+        label="ZIP code"
+        value={zip}
+        onChangeText={onChangeZip}
+        placeholder="e.g. 10016"
+        keyboardType="number-pad"
+        maxLength={5}
+        autoComplete="postal-code"
+        textContentType="postalCode"
+        returnKeyType="search"
+      />
 
       {search.status === 'idle' && (
         <Text style={styles.muted}>Enter your ZIP code to find {recommended.toLowerCase()} near you.</Text>
@@ -153,7 +153,6 @@ export default function Providers() {
               <Chip key={f.id} label={f.label} selected={filters.includes(f.id)} onPress={() => toggle(f.id)} />
             ))}
           </View>
-          <InsuranceNote insurance={profile.insurance} />
 
           {data.providers.length === 0 ? (
             <View style={styles.message}>
@@ -170,45 +169,24 @@ export default function Providers() {
           ) : (
             <>
               <Text style={styles.count}>
-                {matching.length} {matching.length === 1 ? 'provider' : 'providers'}
+                {matching.length > TOP_PROVIDERS
+                  ? `The ${TOP_PROVIDERS} closest to ${zip}`
+                  : `${matching.length} ${matching.length === 1 ? 'provider' : 'providers'}, closest to ${zip} first`}
               </Text>
-              {matching.slice(0, shownCount).map((p) => (
-                <ProviderCard key={p.npi} provider={p} />
+              {shown.map((p) => (
+                <ProviderCard key={p.npi} provider={p} website={listing(p.npi)?.website ?? null} />
               ))}
-              {matching.length > shownCount && (
-                <Button label="Show more" variant="neutral" onPress={() => setShownCount((n) => n + PAGE)} />
-              )}
             </>
           )}
 
-          <Text style={styles.footnote}>
-            From the NPI Registry (CMS). Listings can be out of date, so call to check they’re taking new patients.
-          </Text>
+          <Disclaimer text="From the NPI Registry (CMS); websites and closures from Google. Practices Google lists as permanently closed are hidden. Listings can be out of date, so call to check they’re taking new patients." />
         </>
       )}
     </ResultsLayout>
   );
 }
 
-function Notice({ children }: { children: ReactNode }) {
-  return (
-    <View style={styles.note}>
-      <Icon name="info" size={14} color={colors.textSecondary} />
-      <Text style={styles.noteText}>{children}</Text>
-    </View>
-  );
-}
-
-function InsuranceNote({ insurance }: { insurance: { provider: string; selfPay: boolean } }) {
-  const text = insurance.selfPay
-    ? 'Ask about self-pay prices when you call.'
-    : insurance.provider.trim()
-      ? `Ask whether they take ${insurance.provider.trim()} when you call.`
-      : null;
-  return text ? <Notice>{text}</Notice> : null;
-}
-
-function ProviderCard({ provider: p }: { provider: Provider }) {
+function ProviderCard({ provider: p, website }: { provider: Provider; website: string | null }) {
   const name = p.credential ? `${p.name}, ${p.credential}` : p.name;
   const directions = () => openMapsSearch(`${p.name} ${p.address}`);
   return (
@@ -221,6 +199,7 @@ function ProviderCard({ provider: p }: { provider: Provider }) {
           <Text style={styles.name}>{name}</Text>
           <Text style={styles.detail}>{p.specialty}</Text>
           <Text style={styles.detail}>{p.address}</Text>
+          {p.last_updated && <Text style={styles.updated}>Listing updated {formatMonth(p.last_updated)}</Text>}
         </View>
       </View>
       {p.phone ? (
@@ -228,13 +207,35 @@ function ProviderCard({ provider: p }: { provider: Provider }) {
       ) : (
         <Button label="Get directions" onPress={directions} />
       )}
-      {p.phone && (
-        <Pressable accessibilityRole="link" hitSlop={8} onPress={directions} style={styles.linkRow}>
-          <Text style={styles.link}>Directions</Text>
-        </Pressable>
+      {(p.phone || website) && (
+        <View style={styles.linkRow}>
+          {p.phone && (
+            <Pressable accessibilityRole="link" hitSlop={8} onPress={directions}>
+              <Text style={styles.link}>Directions</Text>
+            </Pressable>
+          )}
+          {website && (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityHint="Opens the provider’s website"
+              hitSlop={8}
+              onPress={() => Linking.openURL(website)}
+            >
+              <Text style={styles.link}>Website</Text>
+            </Pressable>
+          )}
+        </View>
       )}
     </View>
   );
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-08-13" → "Aug 2026". */
+function formatMonth(date: string) {
+  const [year, month] = date.split('-').map(Number);
+  return month >= 1 && month <= 12 ? `${MONTHS[month - 1]} ${year}` : date;
 }
 
 /** "MD", "M.D.", "D.O., MPH" → true; "FNP-BC", "PA-C" → false. */
@@ -273,24 +274,9 @@ const styles = StyleSheet.create({
   bannerText: { flex: 1, gap: 2 },
   bannerTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textPrimary },
   bannerSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  zipField: { gap: 6 },
-  zipLabel: { fontFamily: fonts.medium, fontSize: 14, color: colors.textPrimary },
-  zipInput: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.borderField,
-    backgroundColor: colors.bgSurface,
-    fontFamily: fonts.regular,
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
   message: { gap: 12, alignItems: 'center', paddingVertical: 8 },
   muted: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.textSecondary, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  note: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  noteText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.textSecondary },
   count: { fontFamily: fonts.medium, fontSize: 13, color: colors.textSecondary },
   card: { ...card, gap: 12 },
   cardHeader: { flexDirection: 'row', gap: 12 },
@@ -306,7 +292,7 @@ const styles = StyleSheet.create({
   cardText: { flex: 1, gap: 3 },
   name: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textPrimary },
   detail: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.textSecondary },
-  linkRow: { alignSelf: 'center' },
+  updated: { fontFamily: fonts.medium, fontSize: 11, color: colors.textSecondary },
+  linkRow: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
   link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.brandPrimary },
-  footnote: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 18, color: colors.textSecondary, textAlign: 'center' },
 });

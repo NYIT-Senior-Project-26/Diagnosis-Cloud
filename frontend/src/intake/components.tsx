@@ -1,5 +1,5 @@
 // Building blocks shared by the step-by-step screens: symptom intake (Figma 2.2–2.7)
-// and profile setup (1.3–1.7).
+// and profile setup (1.3–1.6).
 import { Href, router, useLocalSearchParams } from 'expo-router';
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,7 +20,8 @@ interface LayoutProps {
   progress?: ReactNode;
   /** Vertical spacing between items; varies slightly per frame in Figma. */
   gap: number;
-  footer: ReactNode;
+  /** Buttons pinned at the bottom; 2.2 has none (each option opens its own path). */
+  footer?: ReactNode;
   children: ReactNode;
 }
 

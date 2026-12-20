@@ -3,7 +3,9 @@ import Constants from 'expo-constants';
 // EXPO_PUBLIC_API_URL from the repo-root .env, passed in by app.config.js
 const API_URL = (Constants.expoConfig?.extra?.apiUrl as string | undefined) ?? 'http://localhost:8000/api/v1';
 
-export type Urgency = 'self_care' | 'see_doctor' | 'urgent_care' | 'emergency';
+/** The three triage levels. See a doctor covers both "in a day or two" and "today at urgent care";
+ * `next_step` and `recommended_specialty` say which. */
+export type Urgency = 'self_care' | 'see_doctor' | 'emergency';
 
 export interface SymptomInput {
   symptoms: string[];
@@ -145,7 +147,20 @@ export interface Provider {
   address: string;
   zip: string;
   phone: string | null;
+  /** When the registry record was last updated, "YYYY-MM-DD". Breaks ties in distance, newest first. */
+  last_updated: string | null;
+  /** Miles from the searched ZIP, between ZIP code centers (0 in the same ZIP); null if unknown. */
+  distance_miles: number | null;
 }
+
+/** From the provider's Google Places listing at the same address (backend /providers/listing). */
+export interface ProviderListing {
+  website: string | null;
+  permanently_closed: boolean;
+}
+
+/** How many providers Find care (3.3) and the doctor PDF (4.4) show. */
+export const TOP_PROVIDERS = 6;
 
 export interface ProviderSearch {
   /** What was searched, e.g. "Primary care". */
@@ -245,6 +260,12 @@ export const api = {
 
   searchProviders: (specialty: string, zip: string) =>
     request<ProviderSearch>(`/providers/search?specialty=${encodeURIComponent(specialty)}&zip=${zip}`),
+
+  providerListing: (p: Provider) =>
+    request<ProviderListing>(
+      `/providers/listing?npi=${p.npi}&name=${encodeURIComponent(p.credential ? `${p.name}, ${p.credential}` : p.name)}` +
+        `&address=${encodeURIComponent(p.address)}&zip=${p.zip}`,
+    ),
 
   nearbyProviders: (specialty: string, lat: number, lng: number) =>
     request<Place[]>(

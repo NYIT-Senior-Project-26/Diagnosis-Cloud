@@ -55,7 +55,9 @@ class TriageResult(BaseModel):
     # Yellow "See a doctor if you notice" box — self-care only
     warning_signs: list[str] = Field(default_factory=list)
 
-    conditions: list[ConditionMatch] = Field(min_length=1, max_length=5)
+    # May be empty only for emergencies (the model can be missing or fail);
+    # check_rules_for_level requires at least one for the other levels.
+    conditions: list[ConditionMatch] = Field(max_length=5)
 
     # Emergency screen: "No medication suggestions for emergencies."
     medication_guidance_allowed: bool = True

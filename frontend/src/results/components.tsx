@@ -121,8 +121,19 @@ export function DetailCard({ icon, title, children }: { icon: IconName; title: s
   );
 }
 
+/** Small grey note at the bottom of a screen, centered like the 3.1 disclaimer. */
 export function Disclaimer({ text }: { text: string }) {
   return <Text style={styles.disclaimer}>{text}</Text>;
+}
+
+/** A small grey note with an icon, e.g. "nearby ZIP codes are included" on 3.3. */
+export function Notice({ icon = 'info', children }: { icon?: IconName; children: ReactNode }) {
+  return (
+    <View style={styles.notice}>
+      <Icon name={icon} size={14} color={colors.textSecondary} />
+      <Text style={styles.noticeText}>{children}</Text>
+    </View>
+  );
 }
 
 /** Shown when a results screen is opened without a finished symptom check. */
@@ -142,14 +153,16 @@ const BADGE_COLORS = {
   low: { backgroundColor: colors.bgMuted, borderColor: colors.textSecondary },
 };
 
+/** Page title, subtitle and section heading; the same sizes as the intake and setup screens. */
 export const resultStyles = StyleSheet.create({
-  title: { fontFamily: fonts.bold, fontSize: 22, color: colors.textPrimary },
-  subtitle: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.textSecondary },
+  title: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 30, color: colors.textPrimary },
+  subtitle: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 14 * 1.45, color: colors.textSecondary },
+  sectionTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.textPrimary },
 });
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 16 },
-  footer: { gap: 10, paddingHorizontal: 20, borderTopWidth: 1, borderTopColor: colors.borderDefault },
+  content: { paddingTop: 12, paddingHorizontal: 24, paddingBottom: 24, gap: 16 },
+  footer: { gap: 10, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: colors.borderDefault },
   title: resultStyles.title,
   section: { ...card, gap: 10 },
   sectionWarning: { borderColor: colors.triageYellow, backgroundColor: colors.triageYellowBg },
@@ -171,7 +184,9 @@ const styles = StyleSheet.create({
   stepText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.textPrimary },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1 },
   badgeText: { fontFamily: fonts.semibold, fontSize: 12 },
-  disclaimer: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 18, color: colors.textSecondary },
+  disclaimer: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 12 * 1.45, color: colors.textSecondary, textAlign: 'center' },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  noticeText: { flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.textSecondary },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

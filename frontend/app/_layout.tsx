@@ -53,7 +53,6 @@ export default function RootLayout() {
           <Stack.Screen name="setup/allergies" options={{ title: 'Profile setup' }} />
           <Stack.Screen name="setup/medications" options={{ title: 'Profile setup' }} />
           <Stack.Screen name="setup/conditions" options={{ title: 'Profile setup' }} />
-          <Stack.Screen name="setup/insurance" options={{ title: 'Profile setup' }} />
 
           {/* Home, History, Chat, Profile */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

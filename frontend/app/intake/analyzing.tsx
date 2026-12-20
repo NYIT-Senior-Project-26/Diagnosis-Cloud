@@ -35,20 +35,16 @@ export default function Analyzing() {
     setError(null);
     setActive(1);
     try {
-      
-const result = await api.combinedPredict(
-  buildPredictInput(answers, profile)
-);
-
-setResult(result.prediction);
-setOtcResult(result.otc);
-
+      const result = await api.combinedPredict(buildPredictInput(answers, profile));
+      setResult(result.prediction);
+      setOtcResult(result.otc);
       setActive(steps.length);
       setTimeout(() => router.replace('/results'), 400);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-}, [answers, profile, setResult, setOtcResult, steps.length]);
+  }, [answers, profile, setResult, setOtcResult, steps.length]);
+
   useEffect(() => {
     analyze();
     // Run once on arrival; "Try again" calls analyze() directly.
