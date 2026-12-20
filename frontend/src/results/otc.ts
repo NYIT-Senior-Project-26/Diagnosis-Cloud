@@ -3,13 +3,14 @@
 // nothing here makes a product safer than that.
 import { OTCResult, PredictionResult } from '@/api/client';
 
-/** Most products shown at once. */
-export const MAX_PRODUCTS = 5;
+/** Most products shown at once. They're taken one per symptom, round by round, in the order the
+ * symptoms were reported (the backend's screening order), so each symptom is represented. */
+export const MAX_PRODUCTS = 6;
 
 export interface OTCProduct {
   ndc: string;
   name: string;
-  /** OTC symptom categories the FDA label mentions, e.g. "headache". */
+  /** The person's symptom categories this product was found for, e.g. "headache". */
   matchedSymptoms: string[];
   combination: boolean;
 }
@@ -49,6 +50,8 @@ interface Candidate {
   product_ndc?: string;
   brand_name?: string | null;
   matched_symptoms?: string[];
+  /** Every searched symptom whose results include this product (backend otc_selection.py). */
+  covers_symptoms?: string[];
   catalog_verified?: boolean;
   safety_screening_attempted?: boolean;
   allergy_warning?: boolean;
@@ -81,7 +84,8 @@ interface DDInterScreening {
   error?: string | null;
 }
 
-const ASSESSMENT_STATUSES = ['skipped_due_to_urgency', 'skipped_emergency', 'skipped_wound_assessment'];
+// skipped_age_assessment: the person is under 2, so no OTC products are suggested.
+const ASSESSMENT_STATUSES = ['skipped_due_to_urgency', 'skipped_emergency', 'skipped_wound_assessment', 'skipped_age_assessment'];
 
 export function otcView(result: PredictionResult, otc: OTCResult): OTCView {
   if (result.urgency !== 'self_care' || ASSESSMENT_STATUSES.includes(otc.status ?? otc.catalog_status ?? '')) {
@@ -101,24 +105,29 @@ export function otcView(result: PredictionResult, otc: OTCResult): OTCView {
     for (const ndc of w.product_ndcs ?? []) allergyNDCs.add(ndc);
   }
 
-  // Only catalog-verified products that went through allergy screening.
+  // Only catalog-verified products that went through allergy screening, in the backend's
+  // screening order: every symptom gets a turn and single-ingredient products come first.
+  const candidates = new Map<string, Candidate>();
+  for (const group of otc.discovery_results ?? []) {
+    for (const item of group.candidates as Candidate[]) {
+      if (item.product_ndc && !candidates.has(item.product_ndc)) candidates.set(item.product_ndc, item);
+    }
+  }
+  const order = otc.products_submitted_for_screening ?? [...candidates.keys()];
   const products: OTCProduct[] = [];
   const seen = new Set<string>();
   if (safety) {
-    for (const group of otc.discovery_results ?? []) {
-      for (const item of group.candidates as Candidate[]) {
-        const ndc = item.product_ndc;
-        if (!ndc || seen.has(ndc) || allergyNDCs.has(ndc)) continue;
-        if (item.catalog_verified !== true || item.safety_screening_attempted !== true || item.allergy_warning) continue;
-        seen.add(ndc);
-        products.push({
-          ndc,
-          name: item.brand_name?.trim() || 'OTC product',
-          matchedSymptoms: item.matched_symptoms ?? [],
-          combination: item.combination_product === true,
-        });
-        if (products.length === MAX_PRODUCTS) break;
-      }
+    for (const ndc of order) {
+      const item = candidates.get(ndc);
+      if (!item || seen.has(ndc) || allergyNDCs.has(ndc)) continue;
+      if (item.catalog_verified !== true || item.safety_screening_attempted !== true || item.allergy_warning) continue;
+      seen.add(ndc);
+      products.push({
+        ndc,
+        name: item.brand_name?.trim() || 'OTC product',
+        matchedSymptoms: item.covers_symptoms ?? item.matched_symptoms ?? [],
+        combination: item.combination_product === true,
+      });
       if (products.length === MAX_PRODUCTS) break;
     }
   }

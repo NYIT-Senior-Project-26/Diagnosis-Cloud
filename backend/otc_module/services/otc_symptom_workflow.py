@@ -1,3 +1,4 @@
+from otc_module.services.otc_age import passes_age_filter
 from otc_module.services.otc_allergy_prefilter import passes_allergy_prefilter
 from otc_module.services.otc_body_context import find_body_site
 from otc_module.services.symptom_engine import recognize_symptoms
@@ -6,7 +7,7 @@ from otc_module.services.otc_catalog_verifier import verify_otc_catalog
 from otc_module.services.otc_candidate_diversity import select_diverse_candidates
 
 
-def find_otc_candidates(symptoms: list[str], allergies: list[str] | None = None):
+def find_otc_candidates(symptoms: list[str], allergies: list[str] | None = None, age: int | None = None):
     recognition = recognize_symptoms(symptoms)
 
     categories = recognition["recognized_categories"]
@@ -93,6 +94,14 @@ def find_otc_candidates(symptoms: list[str], allergies: list[str] | None = None)
                 catalog_products.get(candidate["product_ndc"]),
                 allergies or [],
             )
+        ]
+
+    # Keep products whose label fits the person's age (see otc_age.py).
+    for result in results:
+        result["candidates"] = [
+            candidate
+            for candidate in result["candidates"]
+            if passes_age_filter(candidate, catalog_products.get(candidate["product_ndc"]), age)
         ]
 
     # Prefer candidates with different active ingredients.

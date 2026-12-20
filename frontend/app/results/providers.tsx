@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { TextField } from '@/components/TextField';
 import { useIntake } from '@/intake/state';
 import { Disclaimer, Notice, ResultsLayout } from '@/results/components';
+import { formatMonth } from '@/results/dates';
 import { MapsSearchButton, openMapsSearch } from '@/results/PlacesList';
 import { cachedListing, useProviderListings } from '@/results/providerListings';
 import { card, colors, fonts } from '@/theme';
@@ -230,13 +231,6 @@ function ProviderCard({ provider: p, website }: { provider: Provider; website: s
   );
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "2026-08-13" → "Aug 2026". */
-function formatMonth(date: string) {
-  const [year, month] = date.split('-').map(Number);
-  return month >= 1 && month <= 12 ? `${MONTHS[month - 1]} ${year}` : date;
-}
 
 /** "MD", "M.D.", "D.O., MPH" → true; "FNP-BC", "PA-C" → false. */
 function isPhysician(credential: string | null) {

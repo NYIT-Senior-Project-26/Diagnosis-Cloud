@@ -41,5 +41,6 @@ def prepare_otc_request(data: SymptomInput) -> dict:
         "symptoms": data.symptoms[:5],
         "current_medications": medications,
         "allergies": allergies,
+        "age": data.age,
     }
 

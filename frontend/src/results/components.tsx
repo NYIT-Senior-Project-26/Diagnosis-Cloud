@@ -8,7 +8,7 @@ import { Condition } from '@/api/client';
 import { Button } from '@/components/Button';
 import { Icon, IconName } from '@/components/Icon';
 import { ScreenLayout } from '@/components/ScreenLayout';
-import { card, colors, fonts } from '@/theme';
+import { card, colors, fonts, TriageTone, triageTones } from '@/theme';
 import { LIKELIHOOD } from './urgency';
 
 /** Scrolling content with optional buttons pinned at the bottom, with a divider above them. */
@@ -65,15 +65,9 @@ export function LikelihoodBadge({ likelihood, short }: { likelihood: Condition['
   );
 }
 
-const PILL_TONES = {
-  green: { backgroundColor: colors.triageGreenBg, color: colors.triageGreen },
-  yellow: { backgroundColor: colors.triageYellowBg, color: colors.triageYellow },
-  red: { backgroundColor: colors.triageRedBg, color: colors.triageRed },
-};
-
 /** "Pill" in Figma: a small rounded tag, optionally with a check (matching symptoms). */
-export function Pill({ label, tone, check }: { label: string; tone: keyof typeof PILL_TONES; check?: boolean }) {
-  const { backgroundColor, color } = PILL_TONES[tone];
+export function Pill({ label, tone, check }: { label: string; tone: TriageTone; check?: boolean }) {
+  const { background: backgroundColor, color } = triageTones[tone];
   return (
     <View style={[styles.pill, { backgroundColor }]}>
       {check && <Icon name="check-12" size={12} color={color} />}

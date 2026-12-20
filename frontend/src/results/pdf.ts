@@ -11,17 +11,16 @@ import { DURATIONS, formatAnswer, getAllFollowUps, SEVERITIES, TRENDS } from '@/
 import { buildPredictInput, highRiskSummary } from '@/intake/request';
 import { IntakeAnswers, ProviderSearchResult } from '@/intake/state';
 import { Profile } from '@/profile/state';
-import { colors as theme } from '@/theme';
+import { colors as theme, triageTones } from '@/theme';
+import { MONTHS } from './dates';
 import { capitalize, otcView } from './otc';
 import { cachedListing } from './providerListings';
 import { LIKELIHOOD, URGENCY } from './urgency';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** A4 in points, as in the Figma frame. */
 const PAGE = { width: 595, height: 842 };
 
-const TONE_COLOR = { green: theme.triageGreen, yellow: theme.triageYellow, red: theme.triageRed };
 
 /** e.g. "DiagnosisCloud_Summary_Nov22.pdf" (4.5 in Figma). */
 export function pdfFileName(date = new Date()) {
@@ -54,7 +53,7 @@ export function careSection(
       title: 'OTC OPTIONS FOUND FOR THESE SYMPTOMS (NOT A PRESCRIPTION)',
       items: view.products.map((p) => ({
         name: p.name,
-        detail: [`NDC ${p.ndc}`, p.matchedSymptoms.length > 0 && `label lists ${p.matchedSymptoms.join(', ')}`, p.combination && 'several active ingredients']
+        detail: [`NDC ${p.ndc}`, p.matchedSymptoms.length > 0 && `for ${p.matchedSymptoms.join(', ')}`, p.combination && 'several active ingredients']
           .filter(Boolean)
           .join(' · '),
       })),
@@ -124,7 +123,7 @@ export function summaryContent(
     time: now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
     patient: [input.age !== undefined ? String(input.age) : '', profile.sex ?? ''].filter(Boolean).join(' · '),
     headline: result.next_step,
-    triage: { label: result.next_step, color: TONE_COLOR[urgency.pill.tone] },
+    triage: { label: result.next_step, color: triageTones[urgency.pill.tone].color },
     specialty: result.recommended_specialty,
     complaint: answers.complaint.trim() || input.symptoms.join(', '),
     symptoms: input.symptoms,
