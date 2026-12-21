@@ -85,7 +85,7 @@ def passes_age_filter(candidate: dict, product: dict | None, age: int | None) ->
     ):
         return False
     if formulation == "child":
-        return not adult and (min_age is None or age >= min_age)
+        return not adult and min_age is not None and age >= min_age
     if adult:
         return min_age is None or age is None or age >= min_age
     return min_age is not None and age >= min_age

@@ -165,8 +165,11 @@ function ScreeningSummary({ medications, allergies, age }: { medications: number
   return (
     <Notice icon="shield">
         {age !== null
-          ? `Only products labeled for age ${age} are shown. `
-          : 'Add your age to your profile to see products for your age; adult products are shown. '}
+          ? `OTC options were filtered using available label age information for age ${age}. This does not confirm that the products are appropriate for you. `
+          : 'Add your age to your profile before viewing OTC products. '}
+        {age !== null && age >= 65
+          ? 'Adults aged 65 and older may need additional medication precautions. Ask a pharmacist or clinician to review these options. '
+          : ''}
         {allergies > 0 ? `Checked against ${count(allergies, 'allergy', 'allergies')} in your profile; products with a matching ingredient aren’t shown. ` : 'No allergies in your profile to check. '}
         {medications > 0
           ? `Checked for known interactions with ${count(medications, 'medication', 'medications')}.`

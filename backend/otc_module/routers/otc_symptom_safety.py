@@ -125,6 +125,15 @@ def symptom_safety_workflow(data: SymptomSafetyRequest):
                 wound_assessment=wound,
             )
 
+        if data.age is None:
+            return _no_discovery(
+                "skipped_age_assessment",
+                "Please provide the patient's age before viewing OTC options. "
+                "A pharmacist or clinician can help assess appropriate products.",
+                data.symptoms,
+                emergency_warning=emergency,
+            )
+
         if data.age is not None and data.age < NO_OTC_UNDER:
             return _no_discovery(
                 "skipped_age_assessment",
