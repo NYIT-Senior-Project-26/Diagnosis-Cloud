@@ -16,6 +16,7 @@ SYMPTOM_PATTERNS = {
     ],
     "sore throat": [
         r"\bsore throat\b",
+        r"\bthroat irritation\b",
         r"\bthroat (?:hurts|aches|pain)\b",
         r"\bpain (?:in|when swallowing)\b.*\bthroat\b",
     ],
