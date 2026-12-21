@@ -5,7 +5,7 @@ import { OTCResult, PredictionResult } from '@/api/client';
 
 /** Most products shown at once. They're taken one per symptom, round by round, in the order the
  * symptoms were reported (the backend's screening order), so each symptom is represented. */
-export const MAX_PRODUCTS = 6;
+export const MAX_PRODUCTS = 5;
 
 export interface OTCProduct {
   ndc: string;
