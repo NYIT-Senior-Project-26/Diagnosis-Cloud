@@ -45,8 +45,8 @@ def test_formulation_from_brand_or_child_only_wording():
         (None, False, False, True, True, True),  # unknown age is treated as an adult
         (35, False, False, True, True, True),
         (12, False, False, True, True, True),
-        (8, False, True, False, True, False),
-        (3, False, True, False, False, False),
+        (8, False, False, False, True, False),
+        (3, False, False, False, False, False),
         (1, False, False, False, False, False),  # under 2: nothing
     ],
 )
@@ -86,3 +86,28 @@ def test_under_two_gets_no_products(monkeypatch):
     result = symptom_safety_workflow(SymptomSafetyRequest(symptoms=["Fever"], age=1))
     assert result["catalog_status"] == "skipped_age_assessment"
     assert result["discovery_results"] == [] and "under 2" in result["message"]
+
+
+def test_child_without_min_age_is_not_offered():
+    c, p = candidate("Childrens Pain Relief", CHILD_DIRECTIONS)
+    assert c["label_min_age"] is None
+    assert not passes_age_filter(c, p, 5)
+
+
+def test_missing_age_blocks_otc_discovery(monkeypatch):
+    from otc_module.routers import otc_symptom_safety
+
+    def fail(*args, **kwargs):
+        raise AssertionError("No product search when age is missing")
+
+    monkeypatch.setattr(
+        otc_symptom_safety, "find_otc_candidates", fail
+    )
+
+    result = symptom_safety_workflow(
+        SymptomSafetyRequest(symptoms=["headache"], age=None)
+    )
+
+    assert result["catalog_status"] == "skipped_age_assessment"
+    assert result["products_submitted_for_screening"] == []
+    assert result["clinical_clearance"] is False
