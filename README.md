@@ -7,12 +7,16 @@ Diagnosis Cloud is a symptom checker for phones and the web. You describe how yo
 
 It's an NYIT senior project. It's an educational tool, not a medical diagnosis.
 
-## Links
+## Live Demo
 
-| | |
+| | Link |
 |---|---|
-| 🌐 Website | _Add the website link here_ |
-| 📊 Presentation slides | _Add the slides link here_ |
+| 🌐 **Website** | [diagnosis-cloud-web.onrender.com](https://diagnosis-cloud-web.onrender.com/welcome) |
+| 📊 **Presentation slides** | [View on Google Slides](https://docs.google.com/presentation/d/1uQeq1reO6bRtJ3mKfFuI35_ADNHMmboe__MFoASPXBQ/edit?usp=sharing) |
+
+> **Note:** The first request may take about a minute while the server wakes up.
+
+> **Disclaimer:** This is a student project for educational use only. It does not provide medical diagnoses. In an emergency, call 911. Please don't enter real personal health information.
 
 ## What it does
 
