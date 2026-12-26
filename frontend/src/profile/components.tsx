@@ -22,38 +22,59 @@ export interface ListItem {
   key: string;
   title: string;
   subtitle?: string;
+  /** Subtitle in the warning color, e.g. a detail that's still missing. */
+  subtitleWarning?: boolean;
+  /** Small label on the right, e.g. "New" or "Removed". */
+  badge?: { label: string; tone: 'new' | 'removed' };
+  /** Crossed out and faded, e.g. an entry about to be removed. */
+  struck?: boolean;
 }
 
 interface ListCardProps {
   items: ListItem[];
   /** Icon in the circle on the left, with its circle color. */
   icon: { name: IconName; background: string };
-  /** Icon on the right and what tapping it does. */
-  action: { icon: IconName; label: string; onPress: (key: string) => void };
+  /** Icon on the right and what tapping it does. Leave out for a read-only list. */
+  action?: { icon: IconName; label: string; onPress: (key: string) => void };
+  /** Drawn without the card's border and padding, for use inside another card. */
+  bare?: boolean;
 }
 
 /** The card listing added allergies (1.4) or medications (1.5). */
-export function ListCard({ items, icon, action }: ListCardProps) {
+export function ListCard({ items, icon, action, bare }: ListCardProps) {
   if (items.length === 0) return null;
   return (
-    <View style={styles.card}>
+    <View style={bare ? styles.bare : styles.card}>
       {items.map((item) => (
-        <View key={item.key} style={styles.row}>
+        <View key={item.key} style={[styles.row, item.struck && styles.rowStruck]}>
           <View style={[styles.rowIcon, { backgroundColor: icon.background }]}>
             <Icon name={icon.name} size={18} />
           </View>
           <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>{item.title}</Text>
-            {item.subtitle && <Text style={styles.rowSubtitle}>{item.subtitle}</Text>}
+            <Text style={[styles.rowTitle, item.struck && styles.struckText]}>{item.title}</Text>
+            {item.subtitle && (
+              <Text style={[styles.rowSubtitle, item.subtitleWarning && styles.rowSubtitleWarning]}>
+                {item.subtitle}
+              </Text>
+            )}
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${action.label} ${item.title}`}
-            onPress={() => action.onPress(item.key)}
-            hitSlop={10}
-          >
-            <Icon name={action.icon} size={18} />
-          </Pressable>
+          {item.badge && (
+            <View style={[styles.badge, item.badge.tone === 'removed' && styles.badgeRemoved]}>
+              <Text style={[styles.badgeText, item.badge.tone === 'removed' && styles.badgeTextRemoved]}>
+                {item.badge.label}
+              </Text>
+            </View>
+          )}
+          {action && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${action.label} ${item.title}`}
+              onPress={() => action.onPress(item.key)}
+              hitSlop={10}
+            >
+              <Icon name={action.icon} size={18} />
+            </Pressable>
+          )}
         </View>
       ))}
     </View>
@@ -81,7 +102,15 @@ export function FieldLabel({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   card: { ...card, gap: 16 },
+  bare: { gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowStruck: { opacity: 0.55 },
+  struckText: { textDecorationLine: 'line-through' },
+  rowSubtitleWarning: { color: colors.triageYellow },
+  badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: colors.brandPrimaryLight },
+  badgeRemoved: { backgroundColor: colors.triageRedBg },
+  badgeText: { fontFamily: fonts.semibold, fontSize: 11, color: colors.brandPrimary },
+  badgeTextRemoved: { color: colors.triageRed },
   rowIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textPrimary },

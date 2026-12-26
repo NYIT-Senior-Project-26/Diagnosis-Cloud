@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from app.chat import medication_bot, symptom_bot
 from app.chat.llm import ChatUnavailableError
-from app.chat.schemas import ChatRequest, MedicationChatResponse, SymptomChatResponse
+from app.chat.schemas import ChatRequest, MedicationChatRequest, MedicationChatResponse, SymptomChatResponse
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -15,7 +15,7 @@ async def symptom_chat(request: ChatRequest) -> SymptomChatResponse:
 
 # used for medication chatbot
 @router.post("/medications", response_model=MedicationChatResponse)
-async def medication_chat(request: ChatRequest) -> MedicationChatResponse:
+async def medication_chat(request: MedicationChatRequest) -> MedicationChatResponse:
     try:
         return await medication_bot.run_turn(request)
     except ChatUnavailableError as e:

@@ -284,8 +284,12 @@ export const api = {
   symptomChat: (messages: ChatMessage[]) =>
     request<SymptomChatResponse>('/chat/symptoms', { method: 'POST', body: JSON.stringify({ messages }) }),
 
-  medicationChat: (messages: ChatMessage[]) =>
-    request<MedicationChatResponse>('/chat/medications', { method: 'POST', body: JSON.stringify({ messages }) }),
+  /** `currentMedications`: what the profile already lists, so the chat can add to it or remove from it. */
+  medicationChat: (messages: ChatMessage[], currentMedications: string[] = []) =>
+    request<MedicationChatResponse>('/chat/medications', {
+      method: 'POST',
+      body: JSON.stringify({ messages, current_medications: currentMedications }),
+    }),
 
   searchMedication: (name: string) =>
     request<unknown[]>(`/medications/search?name=${encodeURIComponent(name)}`),

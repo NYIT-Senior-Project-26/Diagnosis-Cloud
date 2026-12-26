@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { NoResult } from '@/results/components';
 import { URGENCY } from '@/results/urgency';
-import { createSummaryPdf, logoDataUri, PDF_PAGE, pdfFileName, summaryContent, summaryHtml } from '@/results/pdf';
+import { createSummaryPdf, logoDataUri, PDF_PAGE, pdfFileName, printInBrowser, summaryContent, summaryHtml } from '@/results/pdf';
+import { canShareFiles, createPdfBlob, sharePdf } from '@/results/webPdf';
 import { useIntake } from '@/intake/state';
 import { useProfile } from '@/profile/state';
 import { colors, fonts, palette } from '@/theme';
@@ -16,16 +17,35 @@ import { colors, fonts, palette } from '@/theme';
 // 4.5 Export & Share Sheet: a one-page PDF of the triage result, shared through the
 // phone's own share sheet (AirDrop, Messages, Mail, Files, Copy, Print, Save to Files).
 // Nothing is saved: the PDF is written to the cache for sharing, then deleted.
+// On the web the PDF is built in the browser: Share PDF uses the browser's share sheet
+// (or downloads the file where there isn't one) and Print opens the print dialog.
 export default function Export() {
   const insets = useSafeAreaInsets();
   const { result, answers, otcResult, providerSearch } = useIntake();
   const { profile } = useProfile();
   const [busy, setBusy] = useState<'share' | 'print' | null>(null);
+  // Web: the PDF is built when the screen opens, so Share can open the share sheet
+  // straight from the tap (browsers refuse to share after a long wait)
+  const [webPdf, setWebPdf] = useState<Promise<Blob> | null>(null);
+  const [webBlob, setWebBlob] = useState<Blob | null>(null);
 
   const summary = useMemo(
     () => (result ? summaryContent(result, answers, profile, otcResult, providerSearch) : null),
     [result, answers, profile, otcResult, providerSearch],
   );
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !summary) return;
+    let current = true;
+    setWebBlob(null);
+    const pdf = logoDataUri().then((logo) => createPdfBlob(summaryHtml(summary, logo)));
+    setWebPdf(pdf);
+    pdf.then((blob) => current && setWebBlob(blob)).catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [summary]);
+
   if (!result || !summary) return <NoResult />;
   // Doctor results list nearby providers only after a Find care search (3.3).
   const needsProviders = result.urgency === 'see_doctor' && !providerSearch;
@@ -46,6 +66,29 @@ export default function Export() {
       }
     } catch {
       Alert.alert('Couldn’t create the PDF', 'Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function shareOnWeb() {
+    setBusy('share');
+    try {
+      await sharePdf(webBlob ?? (await webPdf!), pdfFileName());
+    } catch {
+      window.alert('Couldn’t create the PDF. Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function printOnWeb() {
+    setBusy('print');
+    try {
+      await printInBrowser(buildHtml());
+    } catch {
+      // React Native's Alert does nothing on the web
+      window.alert('Couldn’t open the summary. Allow pop-ups for this site and try again.');
     } finally {
       setBusy(null);
     }
@@ -118,8 +161,20 @@ export default function Export() {
             <Text style={styles.hintLink}>Find providers</Text>
           </Pressable>
         )}
-        <Button label="Share PDF" icon="message" loading={busy === 'share'} disabled={busy !== null} onPress={share} />
-        <Button label="Print" variant="neutral" loading={busy === 'print'} disabled={busy !== null} onPress={print} />
+        <Button
+          label={Platform.OS === 'web' && !canShareFiles() ? 'Download PDF' : 'Share PDF'}
+          icon="message"
+          loading={busy === 'share'}
+          disabled={busy !== null}
+          onPress={Platform.OS === 'web' ? shareOnWeb : share}
+        />
+        <Button
+          label="Print"
+          variant="neutral"
+          loading={busy === 'print'}
+          disabled={busy !== null}
+          onPress={Platform.OS === 'web' ? printOnWeb : print}
+        />
         <Text style={styles.note}>
           Includes your result, possible conditions, what you reported and, if available, OTC options or nearby
           providers. Once shared, it’s kept by the app you send it to, so only share it with

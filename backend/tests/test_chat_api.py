@@ -23,14 +23,17 @@ def fake_claude(monkeypatch):
     class Fake:
         turn: dict = {}
         calls: list = []
+        systems: list = []
 
     async def fake_structured_turn(system, messages, output):
         Fake.calls.append(messages)
+        Fake.systems.append(system)
         return output.model_validate(Fake.turn)
 
     monkeypatch.setattr(symptom_bot, "structured_turn", fake_structured_turn)
     monkeypatch.setattr(medication_bot, "structured_turn", fake_structured_turn)
     Fake.calls = []
+    Fake.systems = []
     return Fake
 
 
@@ -201,6 +204,26 @@ def test_medication_output_fits_demographic():
     result = medication_bot._validate(medication_bot.ExtractedMedication(**meds[0]))
     Demographic(age=40, sex="female", weight=150, blood_pressure="normal",
                 smoking_status="never", medications=[result])
+
+
+def test_profile_medications_seed_the_prompt(fake_claude):
+    fake_claude.turn = med_turn(med("Lisinopril", dosage=10, unit="mg"), done=True)
+    body = {**convo("remove the ibuprofen"), "current_medications": ["Lisinopril 10 mg, once daily", " Ibuprofen "]}
+    data = client.post(MEDS, json=body).json()
+    system = fake_claude.systems[0]
+    assert "- Lisinopril 10 mg, once daily" in system and "- Ibuprofen\n" in system
+    assert [m["name"] for m in data["medications"]] == ["Lisinopril"]
+
+
+def test_without_profile_medications_the_base_prompt_is_used(fake_claude):
+    fake_claude.turn = med_turn()
+    client.post(MEDS, json={**convo("hi"), "current_medications": ["  "]})
+    assert fake_claude.systems == [medication_bot.SYSTEM_PROMPT]
+
+
+def test_too_many_profile_medications_is_422(fake_claude):
+    body = {**convo("hi"), "current_medications": [f"Drug {i}" for i in range(51)]}
+    assert client.post(MEDS, json=body).status_code == 422
 
 
 # ---------------------------------------------------------------------------

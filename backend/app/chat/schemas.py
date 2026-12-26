@@ -53,6 +53,17 @@ class SymptomChatResponse(BaseModel):
 # Medication chat
 # ---------------------------------------------------------------------------
 
+class MedicationChatRequest(ChatRequest):
+    # What the user's profile already lists, e.g. "Lisinopril 10 mg, once daily".
+    # The chat starts from this list so the user can add to it or remove from it.
+    current_medications: list[str] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def short_entries(self) -> "MedicationChatRequest":
+        self.current_medications = [m.strip()[:200] for m in self.current_medications if m.strip()]
+        return self
+
+
 class MedicationDraft(BaseModel):
     """A medication the user mentioned that can't become a shared.Medication yet."""
 

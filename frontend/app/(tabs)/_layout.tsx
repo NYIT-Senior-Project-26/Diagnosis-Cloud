@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 
 import { HeaderBack } from '@/components/HeaderBack';
-import { HeaderBrand } from '@/components/HeaderBrand';
 import { Icon, IconName } from '@/components/Icon';
 import { NavBottom } from '@/components/NavBottom';
 
@@ -21,9 +20,9 @@ export default function TabsLayout() {
           name={tab.name}
           options={{
             title: tab.title,
-            // 2.1 Home shows only the bell; its logo sits in the page body.
-            header: ({ options }) =>
-              tab.name === 'home' ? <HeaderBrand showLogo={false} /> : <HeaderBack title={options.title ?? ''} />,
+            // 2.1 Home has no header; its logo sits in the page body.
+            headerShown: tab.name !== 'home',
+            header: ({ options }) => <HeaderBack title={options.title ?? ''} />,
             tabBarIcon: ({ color, size }) => <Icon name={tab.icon} size={size} color={color} />,
           }}
         />

@@ -115,7 +115,6 @@ function ExpandedDetails({ condition }: { condition: Condition }) {
         label="Condition details"
         onPress={() => router.push({ pathname: '/results/condition/[name]', params: { name: condition.name } })}
       />
-      <Link icon="message-16" label="Ask the diagnosis assistant" onPress={() => router.push('/chat/diagnosis')} />
     </>
   );
 }

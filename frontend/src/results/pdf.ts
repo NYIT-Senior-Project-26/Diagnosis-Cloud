@@ -4,6 +4,7 @@
 import { Asset } from 'expo-asset';
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
+import { Platform } from 'react-native';
 
 import { OTCResult, PredictionResult, TOP_PROVIDERS } from '@/api/client';
 import { medicationLabel } from '@/chat/format';
@@ -145,8 +146,40 @@ function esc(text: string) {
 export async function logoDataUri() {
   const asset = Asset.fromModule(require('../../assets/images/logo.png'));
   await asset.downloadAsync();
+  if (Platform.OS === 'web') {
+    // No file system in the browser: read the served image instead
+    const blob = await (await fetch(asset.uri)).blob();
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
   const base64 = await new File(asset.localUri ?? asset.uri).base64();
   return `data:image/png;base64,${base64}`;
+}
+
+/**
+ * Web only: opens the summary in a new tab and shows the browser's print dialog, where
+ * "Save as PDF" is one of the printers. The tab is opened before `html` is ready, so the
+ * browser treats it as part of the click and doesn't block it as a pop-up.
+ */
+export async function printInBrowser(html: Promise<string>) {
+  const tab = window.open('', '_blank');
+  if (!tab) throw new Error('Pop-up blocked');
+  try {
+    const page = await html;
+    tab.onload = () => {
+      tab.focus();
+      tab.print();
+    };
+    tab.document.write(page);
+    tab.document.close();
+  } catch (e) {
+    tab.close();
+    throw e;
+  }
 }
 
 export function summaryHtml(s: Summary, logo: string) {

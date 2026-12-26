@@ -6,7 +6,7 @@ import { Logo } from '@/components/Logo';
 import { useIntake } from '@/intake/state';
 import { colors, fonts } from '@/theme';
 
-// 2.1 Home Dashboard. The bell is in the tab header (see app/(tabs)/_layout.tsx).
+// 2.1 Home Dashboard.
 export default function Home() {
   const { reset } = useIntake();
 

@@ -1,15 +1,27 @@
 {
   "expo": {
-    "name": "SymptomPredict",
+    "name": "Diagnosis Cloud",
     "slug": "symptompredict",
     "scheme": "symptompredict",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
     "ios": {
       "supportsTablet": true
     },
-    "android": {},
+    "android": {
+      "package": "com.nyit.diagnosiscloud",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2de71830-9e35-476c-b416-4f577e11437c"
+      }
+    },
     "plugins": [
       [
         "expo-location",

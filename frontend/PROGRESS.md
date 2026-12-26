@@ -61,6 +61,12 @@ uvicorn app.main:app --host 0.0.0.0
 - **After editing `.env`:** restart the backend and Expo; both read it only at startup. There's one `.env`, at the repo root.
 - **`--reload` on Windows** can get stuck on "Reloading..." and keep serving old code; stop the server and start it again.
 
+### Deployment
+
+- **Backend:** Render web service from [backend/Dockerfile](../backend/Dockerfile) (root directory `backend`), live at https://diagnosis-cloud.onrender.com (`/health`). Keys are set in Render's Environment, with `APP_ENV=production`. The free plan sleeps after ~15 minutes idle, so the first request can take 30–60 seconds.
+- **Web app:** Render static site (root directory `frontend`, build `npm ci && npx expo export --platform web`, publish `dist`, rewrite `/*` → `/index.html`). `EXPO_PUBLIC_API_URL` is set in the site's Environment and built into the app; the site's URL must be in the backend's `CORS_ORIGINS`. On the web, Export builds the PDF in the browser (`html2canvas` + `jspdf`, loaded only on that screen; see [src/results/webPdf.web.ts](src/results/webPdf.web.ts)). **Share PDF** opens the browser's share sheet where it can share files (phones; Chrome, Edge and Safari on desktop) and is labeled **Download PDF** elsewhere. **Print** opens the print dialog in a new tab.
+- **Android APK:** EAS Build with [eas.json](eas.json). From `frontend/`: `npx eas-cli login`, then `npx eas-cli build -p android --profile preview`. It builds an installable `.apk` on Expo's servers (package `com.nyit.diagnosiscloud`), with `EXPO_PUBLIC_API_URL` set in the profile, because the build servers can't read the root `.env`. The `production` profile builds an `.aab` for Google Play.
+
 ### Frontend
 
 ```
@@ -117,7 +123,7 @@ A feature's content, state and UI pieces live in its folder; only code used by m
 
 | Component | Notes |
 |---|---|
-| `HeaderBack`, `HeaderBrand`, `NavBottom` | Stack header, logo and bell header, bottom tab bar |
+| `HeaderBack`, `NavBottom` | Stack header, bottom tab bar |
 | `Button` | `primary`, `neutral` and `hero` styles, optional icon and loading state |
 | `Stepper`, `Chip`, `Logo`, `Icon` | Intake progress, selectable tag, logo sizes, Figma SVG icons |
 | `TriageBadge` | The three triage banners; `TRIAGE_LEVELS` gives each level's title, icon and tone |

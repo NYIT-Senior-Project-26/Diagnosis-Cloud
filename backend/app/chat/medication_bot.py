@@ -1,7 +1,7 @@
 from typing import Literal
 from pydantic import BaseModel, Field, ValidationError
 from app.chat.llm import structured_turn
-from app.chat.schemas import ChatRequest, MedicationChatResponse, MedicationDraft
+from app.chat.schemas import MedicationChatRequest, MedicationChatResponse, MedicationDraft
 from shared import DosageUnit, Frequency, Medication, Route
 
 UnitName = Literal[tuple(u.value for u in DosageUnit)]  # type: ignore[valid-type]
@@ -46,7 +46,8 @@ For each medication, collect:
 
 Rules:
 - `medications` is the full current list, re-extracted from the whole
-  conversation each turn. Drop anything the user says they stopped taking.
+  conversation each turn. Drop anything the user says they stopped taking
+  or asks you to remove.
 - Ask about one or two medications at a time. Plain, warm language.
 - If the user says they take no medications, that's a valid answer.
 - When the list looks complete, read it back briefly and ask the user to
@@ -79,8 +80,22 @@ def _validate(draft: ExtractedMedication) -> Medication | MedicationDraft:
         return MedicationDraft(name=draft.name or "unknown", missing=[str(err["loc"][0]) for err in e.errors()])
 
 
-async def run_turn(request: ChatRequest) -> MedicationChatResponse:
-    turn = await structured_turn(SYSTEM_PROMPT, request.messages, MedicationTurn)
+def system_prompt(current: list[str]) -> str:
+    if not current:
+        return SYSTEM_PROMPT
+    listed = "\n".join(f"- {m}" for m in current)
+    return f"""{SYSTEM_PROMPT}
+
+The user's profile already lists these medications:
+{listed}
+Start from this list: include each one in `medications` unless the user removes
+it, and add anything new. The user may only want to add, remove or change one
+entry; once they say the list is right, set `done` true. Don't ask again about
+details already listed."""
+
+
+async def run_turn(request: MedicationChatRequest) -> MedicationChatResponse:
+    turn = await structured_turn(system_prompt(request.current_medications), request.messages, MedicationTurn)
 
     medications: list[Medication] = []
     incomplete: list[MedicationDraft] = []
