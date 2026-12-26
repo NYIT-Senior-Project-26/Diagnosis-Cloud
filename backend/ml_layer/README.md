@@ -5,7 +5,7 @@ then has Claude explain the ranking in plain language.
 
 ## 1. Set up (once)
 
-Already followed the Backend steps in the root README? Skip to step 2.
+Already followed the Backend steps in [frontend/PROGRESS.md](../../frontend/PROGRESS.md#running-the-app)? Skip to step 2.
 Otherwise, from the repo root (`SymptomPredict/`), with Python 3.13:
 
 ```bash

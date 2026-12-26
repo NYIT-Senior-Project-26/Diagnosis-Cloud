@@ -1,6 +1,6 @@
 # Diagnosis Cloud: Progress
 
-_Last updated: 2026-12-20 (main at #21)_
+_Last updated: 2026-12-26_
 
 What is built and working in the Expo app (`frontend/`) and the FastAPI backend (`backend/`), and what changed recently. Screens are built from the DiagnosisCloud designs on page 1 of the [Figma file](https://www.figma.com/design/6DFreMInyAv75dL3sLb8G0/Untitled?node-id=0-1).
 
@@ -14,13 +14,20 @@ What is built and working in the Expo app (`frontend/`) and the FastAPI backend 
 | OTC screening | ✅ Self-care results only: up to 6 products, one per symptom per round, age- and allergy-filtered, interaction-checked |
 | Find care | ✅ NPI Registry: the 6 active providers closest to a ZIP, with websites and closures from Google Places |
 | Condition details | ✅ MedlinePlus content sorted by Claude |
-| Chatbots | ✅ Diagnosis chat and Medication chat |
+| Chatbots | ✅ Diagnosis chat, and a Medication chat that edits the profile's list |
 | Doctor PDF | ✅ Result, conditions, answers, plus OTC options or nearby providers |
 | Privacy | ✅ No login; nothing saved on the phone or the server |
-| Backend tests | ✅ 244 passing, 2 expected failures (`pytest` in `backend/`) |
+| Backend tests | ✅ 249 passing, 2 expected failures (`pytest` in `backend/`) |
 | Frontend type check | ✅ `npx tsc --noEmit` passes |
 
 ## Recent updates
+
+**Deployment and cleanup (2026-12-26)**
+- **Live:** backend on Render (Docker), website as a Render static site, Android APK through EAS Build. See [Deployment](#deployment).
+- **Web export:** Share PDF and Print work in the browser.
+- **Medication chat:** starts from the profile's list and can add or remove medications; its panel uses the onboarding list style with New and Removed badges.
+- **Removed:** the Home bell and the results screen's "Ask the diagnosis assistant" link.
+- **Docs:** the root README is now a project overview with an architecture diagram; the old BUILD_STATUS.md snapshot was deleted.
 
 **#21: OTC coverage and age (2026-12-19)**
 - **Every symptom gets products:** candidates are picked round by round, one per symptom, in the order the symptoms were reported, with single-ingredient products first ([otc_selection.py](../backend/otc_module/services/otc_selection.py)). Before, the first symptom filled every slot.
@@ -199,14 +206,14 @@ Opened from the self-care result. Logic in [otc.ts](src/results/otc.ts):
 - **Self-care:** the same 6 OTC products and warnings, labelled "not a prescription".
 - **See a doctor:** the top 6 providers from the last Find care search (the Export screen offers "Find providers" if there wasn't one).
 
-Shared or printed from 4.5, opened from the result screen and Profile.
+Shared or printed from 4.5, opened from the result screen and Profile. Works in the app and on the website.
 
 ## Chatbots
 
 Both use [chat.tsx](src/components/chat.tsx) and [useChat](src/chat/useChat.ts): an intro card, assistant avatar, typing indicator, "Try one of these" suggestions, "Start over", and a structured panel above the input. Every turn sends the whole conversation (up to 40 messages of 2,000 characters); errors show Retry.
 
 - **Diagnosis chat (4.2):** maps what the person says onto the model's symptoms with a 1–10 severity each; fixed backend rules switch the panel to "Call 911" on red flags. **See possible matches** fills the intake and runs the analysis.
-- **Medication chat (4.1):** builds the medication list (generic name, dose, unit, frequency, route, OTC); **Save to my profile** updates the in-memory profile.
+- **Medication chat (4.1):** starts from the profile's medications and adds, removes or changes entries (generic name, dose, unit, frequency, route, OTC). The panel lists them like the Medications setup screen, marking New and Removed ones; **Save changes** replaces the in-memory profile list.
 
 ## Privacy: no login, nothing saved
 
@@ -271,4 +278,4 @@ The OTC module uses the symptoms, never the predicted conditions.
 
 ## Tests
 
-`pytest` in `backend/`: 244 passed, 2 expected failures. They cover prediction and symptom mapping, profile handling, red flags and triage, the chatbots, condition details, providers (search, sorting, distance, Google listings), model auto-training, OTC selection and the OTC age filter.
+`pytest` in `backend/`: 249 passed, 2 expected failures. They cover prediction and symptom mapping, profile handling, red flags and triage, the chatbots, condition details, providers (search, sorting, distance, Google listings), model auto-training, OTC selection and the OTC age filter.

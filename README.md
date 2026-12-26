@@ -1,81 +1,118 @@
 # Diagnosis Cloud
 
-| Layer | Tech | Location |
-|---|---|---|
-| Frontend | React Native (Expo, TypeScript) | `frontend/` |
-| API Gateway | FastAPI (Python) | `backend/app/main.py`, `backend/app/api/routes/` |
-| Prediction Engine | Python ML (scikit-learn) + Claude API | `backend/app/prediction/` |
-| Database | PostgreSQL (Supabase) | `backend/app/db/`, `backend/supabase/schema.sql` |
-| External APIs | Google Places, Zocdoc, GoodRx, RxNav, openFDA, Twilio/Agora | `backend/app/services/external/` |
+Diagnosis Cloud is a symptom checker for phones and the web. You describe how you feel, and it suggests:
+- what the cause might be;
+- how urgently to get care: self-care, see a doctor, or emergency;
+- what to do next: over-the-counter (OTC) options to ask a pharmacist about, or nearby providers.
 
-## Settings (.env)
+It's an NYIT senior project. It's an educational tool, not a medical diagnosis.
 
-The whole project uses **one `.env` file at the repo root**. From the repo root:
+## Links
 
-```bash
-cp .env.example .env            # then fill in the keys
+| | |
+|---|---|
+| 🌐 Website | _Add the website link here_ |
+| 📊 Presentation slides | _Add the slides link here_ |
+
+## What it does
+
+- **Symptom check:** answer guided questions about where it hurts, how long it's lasted and how bad it is, or describe it in a chat. Every check starts fresh.
+- **Possible conditions:** a ranked list with likelihood levels, the matching symptoms and a plain-language "why this match" for each.
+- **Three triage levels:**
+  - **Self-care:** at-home care plus OTC options.
+  - **See a doctor:** includes urgent care when it should be today.
+  - **Emergency:** call 911.
+- **Emergency rules:** red-flag symptoms, like chest pain with shortness of breath, always trigger the emergency level. A fixed set of rules makes that call, not the AI.
+- **OTC options:** for self-care results only. Products are found from FDA drug labels that mention your symptoms. They're checked against the app's OTC catalog and filtered by age and allergies. They're also screened for interactions with the medicines you take, and any interaction becomes a warning. Every product comes with a reminder to ask a pharmacist.
+- **Find care:** the closest active doctors to a ZIP code, from the national NPI provider registry. When available, the results add websites and remove permanently closed practices.
+- **Condition details:** easy-to-read information from MedlinePlus (U.S. National Library of Medicine).
+- **Health profile:** age, sex, allergies, medications and conditions, used to tailor results. The medication chat can add to or remove from your medication list.
+- **Doctor summary PDF:** a one-page report of the result, your answers and the possible conditions, plus OTC options or nearby providers. Share or print it from the app or the website.
+- **Privacy:** no account and no login. Nothing is saved on the phone or the server, and closing the app clears the session.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        A["📱 Android app<br/>(Expo / React Native)"]
+        W["🌐 Website<br/>(same app, built for the web)"]
+    end
+
+    subgraph Backend["FastAPI backend (Docker on Render)"]
+        API["API gateway<br/>/api/v1"]
+        RF["Red-flag rules<br/>(fixed, rule-based)"]
+        ML["ML model<br/>LightGBM: 41 conditions, 132 symptoms"]
+        LLM["Claude<br/>final ranking, explanations, chatbots"]
+        OTC["OTC module<br/>discovery · age filter · safety screen"]
+        CARE["Find care<br/>closest providers to a ZIP"]
+    end
+
+    subgraph External["External services"]
+        ANT["Anthropic API"]
+        FDA["openFDA<br/>drug labels"]
+        RX["RxNav<br/>drug name lookup"]
+        SB[("Supabase (PostgreSQL)<br/>OTC catalog · DDInter interactions")]
+        NPI["NPI Registry"]
+        GP["Google Places<br/>websites · closures"]
+        MP["MedlinePlus"]
+    end
+
+    A -->|HTTPS / JSON| API
+    W -->|HTTPS / JSON| API
+    API --> RF
+    API --> ML
+    ML --> LLM
+    RF --> LLM
+    LLM --> ANT
+    API --> OTC
+    OTC --> FDA
+    OTC --> RX
+    OTC --> SB
+    API --> CARE
+    CARE --> NPI
+    CARE --> GP
+    API -->|condition details| MP
+    MP --> LLM
 ```
 
-The backend reads all of it. The app reads only `EXPO_PUBLIC_API_URL` (through `frontend/app.config.js`), so secrets in the same file never reach the app. Never give a secret an `EXPO_PUBLIC_` name. Restart the backend and Expo after editing `.env`.
+### How a symptom check flows
 
-## Backend
+1. **Intake:** the app collects your symptoms, and your profile if you set one up, and sends one request to `POST /api/v1/combined/predict`.
+2. **Red-flag check:** fixed rules look for emergency patterns first.
+3. **Ranking:** the LightGBM model ranks the 41 conditions it knows from your symptoms.
+4. **Final call:** Claude reviews the ranking along with your answers and profile. It picks the top conditions, explains each one, and sets the triage level and next step. Red-flag rules always override it.
+5. **Next step:**
+   - **Self-care:** the OTC module finds and screens products.
+   - **See a doctor:** Find care searches the NPI Registry for providers near your ZIP code.
+6. **Result:** the app shows the result and can turn it into a PDF for your doctor. Nothing is stored.
 
-```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
+## Tech stack
 
-Interactive API docs: http://localhost:8000/docs. Run the tests with `pytest`.
+| Layer | Technology |
+|---|---|
+| App (Android + web) | React Native, Expo SDK 58, Expo Router, TypeScript |
+| Backend | Python 3.13, FastAPI, Pydantic |
+| Machine learning | LightGBM, trained on a public dataset of symptoms and diseases (4,961 records) |
+| AI | Claude (Anthropic API) with structured output |
+| Database | Supabase (PostgreSQL): OTC product catalog and DDInter drug–drug interactions |
+| Drug data | openFDA drug labels, RxNav (NLM) |
+| Care data | NPI Registry (CMS), Google Places API |
+| Health content | MedlinePlus (NLM) |
+| Hosting | Render: Docker web service (backend) and static site (website); Expo EAS Build (Android APK) |
+| Design | Figma |
 
-The trained ML model (`backend/models/lgbm_model.pkl`) isn't in git. If it's missing, the first `/predict` request trains and saves it (about 5 seconds), and later requests reuse it. To train ahead of time instead (this also prints the cross-validation score): `python -m ml_layer.train_model`.
+## Repository layout
 
-### API endpoints (`/api/v1`)
+| Folder | What's in it |
+|---|---|
+| `frontend/` | The Expo app: screens (`app/`), shared components and logic (`src/`) |
+| `backend/app/` | FastAPI app: API routes, prediction engine, chatbots, provider search |
+| `backend/ml_layer/` | Dataset, model training and evaluation |
+| `backend/otc_module/` | OTC discovery, catalog check, age filter and interaction screening |
+| `backend/triage/` | Red-flag emergency rules |
+| `backend/tests/` | Backend test suite (pytest) |
 
-| Method | Path | Uses |
-|---|---|---|
-| POST | `/predict` | ML model + Claude |
-| POST | `/chat/symptoms` | Claude: chat → ML-ready `Symptom` list (+ red-flag check) |
-| POST | `/chat/medications` | Claude: chat → `Medication` list for `Demographic.medications` |
-| GET | `/providers/nearby` | Google Places |
-| GET | `/providers/availability` | Zocdoc (needs partner access) |
-| GET | `/medications/search` | RxNav |
-| GET | `/medications/label` | openFDA |
-| GET | `/medications/prices` | GoodRx (needs partner access) |
-| POST | `/telehealth/token` | Twilio Video |
+## Safety notice
 
-### Supabase
-
-1. Create a project at https://supabase.com.
-2. Run `backend/supabase/schema.sql` in the SQL Editor.
-3. Copy the database connection string into `DATABASE_URL` (change `postgresql://` to `postgresql+asyncpg://`), plus `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
-
-## Frontend
-
-Requires [Node.js LTS](https://nodejs.org).
-
-```bash
-cd frontend
-npm install
-npx expo install --fix          # aligns package versions with the Expo SDK
-npx expo start                  # scan the QR code with Expo Go
-```
-
-On a physical phone, set `EXPO_PUBLIC_API_URL` in the root `.env` to your computer's LAN IP (e.g. `http://192.168.1.20:8000/api/v1`) and start the backend with `uvicorn app.main:app --reload --host 0.0.0.0`.
-
-## API keys checklist
-
-| Service | Where to get it | Notes |
-|---|---|---|
-| Anthropic (Claude) | https://console.anthropic.com | Required for `/predict` |
-| Google Places | Google Cloud Console → enable "Places API (New)" | |
-| Zocdoc | Zocdoc partner program | Partner-only API |
-| GoodRx | GoodRx developer/partner program | Partner-only API |
-| RxNav | — | Free, no key |
-| openFDA | https://open.fda.gov/apis/authentication/ | Optional key (raises the rate limit) |
-| Twilio Video | https://console.twilio.com → API Keys | Account SID + API key SID/secret |
-| Agora (alternative) | https://console.agora.io | App ID + certificate |
-
-All secrets live in `backend/.env` or a `.env` at the repo root (both are read; `backend/.env` wins if a key is in both). Never put them in `frontend/.env`: anything prefixed `EXPO_PUBLIC_` is bundled into the app.
+Diagnosis Cloud doesn't diagnose, treat or prescribe. Results come from what you enter and may be wrong or incomplete. OTC suggestions aren't approved for individual use: always check with a pharmacist or doctor. **If you think you're having a medical emergency, call 911.**

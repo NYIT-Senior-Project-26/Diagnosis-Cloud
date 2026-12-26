@@ -33,7 +33,7 @@ _training_failed = False
 
 
 def _load():
-    # Only reasons are logged, never symptoms (see BUILD_STATUS.md: no health data in logs)
+    # Only reasons are logged, never symptoms (no health data in logs; see frontend/PROGRESS.md, Privacy)
     global _training_failed
     try:
         from ml_layer import config
